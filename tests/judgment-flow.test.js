@@ -295,3 +295,23 @@ test('nenhuma pergunta complementar repete uma ocorrência já perguntada na 1ª
     }
   }
 });
+
+test('refazer o julgamento de hoje: apaga só o de hoje e permite julgar de novo', async () => {
+  const app = await makeApp('2026-12-01T10:00:00');
+  const y = await app.judgments.startToday();
+  await answerAll(app.judgments, y, 1, () => true);
+  await app.judgments.finalizeRound1(y.id);
+  app.clock.set('2026-12-02T10:00:00');
+  const j = await app.judgments.startToday();
+  await answerAll(app.judgments, j, 1, () => true);
+  await app.judgments.finalizeRound1(j.id);
+  await app.temptations.create({ type: 'desire', category: 'bebidas' });
+  assert.equal(await app.judgments.resetToday(), true);
+  assert.equal((await app.judgments.todayState()).state, 'available');
+  assert.ok(await app.judgments.get(y.id), 'ontem preservado');
+  assert.equal((await app.temptations.list()).length, 1, 'tentações preservadas');
+  const again = await app.judgments.startToday();
+  assert.notEqual(again.id, j.id);
+  assert.equal(await app.judgments.resetToday(), true);
+  assert.equal(await app.judgments.resetToday(), false);
+});

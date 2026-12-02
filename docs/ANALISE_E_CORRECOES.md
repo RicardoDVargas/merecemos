@@ -123,3 +123,11 @@ Aparelhos já instalados recebem a régua nova automaticamente para julgamentos 
 Cada rodada agora tem: ≥5 categorias (≤2 por categoria), 1 pergunta por assunto, ≥4 tipos (≤2 por tipo), 1 a 3 perguntas “positivas”, ≤2 sobre ontem e nenhuma repetição dos últimos 3 julgamentos.
 Simulação de 60 dias: média de 7 categorias e 5,6 tipos por rodada.
 Pares de perguntas que mediam a mesma coisa (ex.: “adoçou o café?” × “ficou só no café sem açúcar?”) receberam chaves de ocorrência comuns para nunca contarem como dois erros.
+
+## 8. v1.4 — Reset e testes (pedido do casal)
+Configurações → **Reset e testes**, com confirmação dupla (digitar RESETAR):
+- **Refazer o julgamento de hoje:** apaga só o julgamento do dia (exceção consciente à regra “um por dia”, para testes).
+- **Reset geral:** apaga julgamentos (inclusive hoje), tentações, auditoria, frases e regras personalizadas; recria as regras padrão.
+
+As duas guardam antes uma cópia local “Antes do reset” (as 5 últimas ficam em Backups), que pode ser restaurada para desfazer.
+Exceção consciente à regra de não excluir tentações pela interface: só o reset geral apaga, e sempre com cópia prévia.

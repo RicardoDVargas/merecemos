@@ -177,6 +177,27 @@ assert((await page.locator('.verdict .word').textContent()) === 'CAOS DOMÉSTICO
 await page.waitForTimeout(1200); await shot('09-resultado-nao-merecem');
 log('caos doméstico com tela de derrota');
 
+// ---- Reset e testes
+await go('#/config/reset');
+await page.click('button:text-is("Refazer julgamento de hoje")');
+await page.click('.dialog button:text-is("Continuar")');
+await page.fill('.dialog input', 'RESETAR');
+await page.click('.dialog button:text-is("Confirmar")');
+await page.waitForSelector('text=O tribunal está pronto');
+log('refazer julgamento de hoje');
+await go('#/config/reset');
+await page.click('button:text-is("Reset geral")');
+await page.click('.dialog button:text-is("Continuar")');
+await page.fill('.dialog input', 'RESETAR');
+await page.click('.dialog button:text-is("Confirmar")');
+await page.waitForSelector('text=O tribunal está pronto');
+await go('#/tentacoes');
+await page.waitForSelector('text=Nenhuma ocorrência registrada');
+await go('#/config/backup');
+await page.waitForSelector('text=Antes do reset');
+log('reset geral apaga tudo e guarda cópia');
+await go('#/');
+
 // ---- Offline
 const swReady = await page.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!r.active; });
 assert(swReady, 'service worker ativo');

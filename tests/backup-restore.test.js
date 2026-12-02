@@ -109,3 +109,22 @@ test('backup com rodada interna corrompida é recusado', async () => {
   b.data.judgments[0].rounds = [null];
   assert.equal(validateBackup(b).ok, false);
 });
+
+test('reset geral apaga tudo, recria regras padrão e guarda cópia recuperável', async () => {
+  const app = await makeApp();
+  await seedData(app);
+  const { preResetBackupId } = await app.backups.resetAll();
+  assert.equal((await app.judgments.listAll()).length, 0);
+  assert.equal((await app.temptations.list()).length, 0);
+  assert.equal((await app.temptations.auditAll()).length, 0);
+  assert.equal((await app.phrases.list()).length, 0);
+  assert.equal((await app.settings.rulesVersions()).length, 1);
+  // pode julgar de novo hoje
+  assert.equal((await app.judgments.todayState()).state, 'available');
+  // a cópia permite desfazer
+  const copy = await app.backups.getLocal(preResetBackupId);
+  assert.equal(copy.data.judgments.length, 1);
+  await app.backups.restore(copy);
+  assert.equal((await app.judgments.listAll()).length, 1);
+  assert.equal((await app.temptations.list()).length, 1);
+});

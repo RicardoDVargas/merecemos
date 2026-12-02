@@ -288,6 +288,19 @@ export class JudgmentService {
     });
   }
 
+  /**
+   * Ferramenta de teste: apaga o julgamento de HOJE (qualquer status) para poder refazê-lo.
+   * Exceção consciente à regra "um julgamento por dia", disponível só em Configurações → Reset e testes.
+   */
+  resetToday() {
+    return this.#serial(async () => {
+      const j = await this.getByDate(this.today());
+      if (!j) return false;
+      await this.db.delete('judgments', j.id);
+      return true;
+    });
+  }
+
   async deleteAllHistory() {
     const all = await this.db.getAll('judgments');
     return this.deleteJudgments(all.map((j) => j.id));

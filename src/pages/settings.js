@@ -1,5 +1,5 @@
 import { h, clear, fill } from '../ui/dom.js';
-import { confirmDialog, openDialog } from '../ui/dialog.js';
+import { confirmDialog, doubleConfirm, openDialog } from '../ui/dialog.js';
 import { PHRASE_CATEGORIES } from '../data/categories.js';
 import { MAX_PHRASE_LENGTH } from '../services/phrase-service.js';
 import { formatPoints, toUnits, validateRules, verdictByErrors, DEFAULT_RULES } from '../domain/rules/rules.js';
@@ -22,7 +22,8 @@ export async function render() {
       item('#/config/backup', '💾', 'Backups e dados', 'Exportar, importar e backups automáticos'),
       item('#/historico', '📜', 'Histórico de julgamentos', 'Consultar e excluir julgamentos'),
       item('#/tentacoes/auditoria', '🔎', 'Auditoria de tentações', 'Correções feitas em registros'),
-      item('#/config/sobre', 'ℹ️', 'Sobre e instalação', `Versão ${APP_VERSION}`))));
+      item('#/config/sobre', 'ℹ️', 'Sobre e instalação', `Versão ${APP_VERSION}`),
+      item('#/config/reset', '🧪', 'Reset e testes', 'Refazer o julgamento de hoje ou apagar tudo'))));
 }
 
 // ---------- Frases ----------
@@ -203,4 +204,47 @@ export async function renderAbout(ctx) {
       h('h2', null, 'Privacidade'),
       h('p', null, 'Sem conta, sem servidor, sem sincronização e sem rastreamento. Tudo fica neste aparelho. Ninguém é identificado individualmente: o casal é sempre uma unidade.'),
       h('p', { class: 'muted small' }, 'Este app é um jogo de autocontrole. Não é ferramenta de saúde, diagnóstico ou orientação nutricional.')));
+}
+
+// ---------- Reset e testes ----------
+export async function renderReset(ctx) {
+  const { judgments, backups } = ctx.s;
+  const today = await judgments.getByDate(judgments.today());
+  const redoToday = async () => {
+    const ok = await doubleConfirm({
+      title: 'Refazer o julgamento de hoje?',
+      message: ['O julgamento de hoje será apagado e vocês poderão responder de novo.', 'Tentações, histórico e frases continuam como estão.'],
+      word: 'RESETAR',
+    });
+    if (!ok) return;
+    try {
+      await backups.saveLocal('pre_reset');
+      await judgments.resetToday();
+      ctx.toast('Julgamento de hoje apagado. Podem julgar de novo.');
+      ctx.navigate('/');
+    } catch (e) { ctx.handleError(e); }
+  };
+  const resetAll = async () => {
+    const ok = await doubleConfirm({
+      title: 'Reset geral?',
+      message: ['Apaga TUDO: julgamentos (inclusive o de hoje), tentações, auditoria, frases do casal e regras personalizadas.', 'O app volta ao estado de recém-instalado. Uma cópia de segurança fica guardada em Backups.'],
+      word: 'RESETAR',
+    });
+    if (!ok) return;
+    try {
+      await backups.resetAll();
+      ctx.toast('Reset geral concluído. Cópia de segurança guardada em Backups.');
+      ctx.navigate('/');
+    } catch (e) { ctx.handleError(e); }
+  };
+  return h('div', null,
+    h('div', { class: 'notice info' }, 'Ferramentas para testar o app. Antes de apagar, o app guarda uma cópia de segurança em Configurações → Backups (“Antes do reset”). Para desfazer, restaure essa cópia.'),
+    h('div', { class: 'card' },
+      h('h3', null, 'Refazer o julgamento de hoje'),
+      h('p', { class: 'muted small' }, today ? 'Apaga só o julgamento de hoje. O resto fica como está.' : 'Ainda não há julgamento hoje.'),
+      h('button', { class: 'btn block', disabled: !today, onclick: redoToday }, 'Refazer julgamento de hoje')),
+    h('div', { class: 'card' },
+      h('h3', null, 'Reset geral'),
+      h('p', { class: 'muted small' }, 'Apaga todos os dados do casal neste aparelho e recomeça do zero.'),
+      h('button', { class: 'btn danger block', onclick: resetAll }, 'Reset geral')));
 }

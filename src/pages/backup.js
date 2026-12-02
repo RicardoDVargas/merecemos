@@ -3,7 +3,7 @@ import { confirmDialog, doubleConfirm } from '../ui/dialog.js';
 import { validateBackup } from '../domain/backup/backup-format.js';
 import { toIsoWithOffset } from '../services/date/local-date.js';
 
-const TYPE_LABEL = { automatic: 'Automático', manual: 'Manual', pre_restore: 'Antes de restaurar' };
+const TYPE_LABEL = { automatic: 'Automático', manual: 'Manual', pre_restore: 'Antes de restaurar', pre_reset: 'Antes do reset' };
 const COUNT_LABEL = { judgments: 'julgamentos', temptations: 'tentações', temptation_audit: 'correções', custom_phrases: 'frases', rules_versions: 'versões de regras' };
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'nunca');
 const countsText = (c) => Object.entries(c).filter(([k]) => k !== 'rules_versions').map(([k, v]) => `${v} ${COUNT_LABEL[k]}`).join(' · ');
@@ -80,7 +80,7 @@ export async function render(ctx) {
       restoreBox),
     h('div', { class: 'card' },
       h('h3', null, 'Cópias locais neste aparelho'),
-      h('p', { class: 'small muted' }, `Backup automático: a cada 7 dias, verificado ao abrir o app. Último: ${fmt(st.lastAutomaticBackupAt)}. Mantemos as 4 últimas automáticas e as 5 últimas anteriores a restaurações.`),
+      h('p', { class: 'small muted' }, `Backup automático: a cada 7 dias, verificado ao abrir o app. Último: ${fmt(st.lastAutomaticBackupAt)}. Mantemos as 4 últimas automáticas e as 5 últimas anteriores a restaurações e a resets.`),
       local.length ? h('ul', { class: 'list' }, local.map((b) => h('li', null, h('div', { class: 'list-item' },
         h('span', { class: 'grow' }, h('b', null, `${TYPE_LABEL[b.backupType] || b.backupType} · ${fmt(b.createdAt)}`), h('div', { class: 'muted small' }, countsText(b.recordCounts))),
         h('button', { class: 'btn small', onclick: async () => { const p = await backups.getLocal(b.id); if (p) await deliverFile(p); } }, 'Baixar'))))) : h('p', { class: 'muted' }, 'Nenhuma cópia local ainda.')),

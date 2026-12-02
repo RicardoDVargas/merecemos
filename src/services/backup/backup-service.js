@@ -5,7 +5,7 @@ import { buildBackup, validateBackup, DATA_STORES } from '../../domain/backup/ba
 
 export const AUTO_BACKUP_INTERVAL_DAYS = 7;
 export const MANUAL_BACKUP_STALE_DAYS = 14;
-export const RETENTION = { automatic: 4, pre_restore: 5 };
+export const RETENTION = { automatic: 4, pre_restore: 5, pre_reset: 5 };
 const DAY = 86400000;
 
 export class BackupService {
@@ -98,5 +98,17 @@ export class BackupService {
     });
     await this.settings.init(); // garante regras v1 caso o arquivo não as tenha
     return { preRestoreBackupId: pre.id, counts: v.summary.counts };
+  }
+
+  /**
+   * RESET GERAL (ferramenta de teste pedida pelo casal): apaga julgamentos (inclusive o de hoje),
+   * tentações, auditoria, frases e regras personalizadas. Antes, guarda uma cópia 'pre_reset'.
+   * Preserva as cópias locais de backup e as configurações do aparelho.
+   */
+  async resetAll() {
+    const pre = await this.saveLocal('pre_reset');
+    await this.db.tx(DATA_STORES, 'readwrite', (s) => { for (const name of DATA_STORES) s[name].clear(); });
+    await this.settings.init(); // recria as regras padrão
+    return { preResetBackupId: pre.id };
   }
 }

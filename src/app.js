@@ -51,13 +51,14 @@ route('/config/regras', (c) => settingsPages.renderRulesInfo(c));
 route('/config/regras/editar', (c) => settingsPages.renderRulesEdit(c));
 route('/config/backup', (c) => backup.render(c));
 route('/config/sobre', (c) => settingsPages.renderAbout(c));
+route('/config/reset', (c) => settingsPages.renderReset(c));
 
 // Telas principais: sem botão Voltar. As demais voltam para a tela "pai" (o app instalado não tem o voltar do navegador).
 const MAIN = ['/', '/tentacoes', '/estatisticas'];
 let lastMainPath = '/';
 const TITLES = [
   [/^\/config$/, 'Configurações'], [/^\/config\/frases$/, 'Frases do casal'], [/^\/config\/regras$/, 'Regras'],
-  [/^\/config\/regras\/editar$/, 'Alterar regras'], [/^\/config\/backup$/, 'Backups'], [/^\/config\/sobre$/, 'Sobre'],
+  [/^\/config\/regras\/editar$/, 'Alterar regras'], [/^\/config\/backup$/, 'Backups'], [/^\/config\/sobre$/, 'Sobre'], [/^\/config\/reset$/, 'Reset e testes'],
   [/^\/historico$/, 'Histórico'], [/^\/historico\/.+/, 'Julgamento'], [/^\/tentacoes\/auditoria$/, 'Auditoria'],
   [/^\/julgamento$/, 'Julgamento'], [/^\/resultado\/.+/, 'Resultado'],
 ];
