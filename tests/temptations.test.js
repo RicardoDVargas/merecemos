@@ -76,3 +76,11 @@ test('serviço recusa data futura (validação fora da interface)', async () => 
   const t = await app.temptations.create({ type: 'desire', category: 'bebidas' });
   await assert.rejects(app.temptations.update(t.id, { occurredAt: '2026-12-05T10:00:00' }), /futuro/);
 });
+
+test('data/hora do campo é lida como horário local', async () => {
+  const { parseLocalDateTime } = await import('../src/services/date/local-date.js');
+  const d = parseLocalDateTime('2026-12-02T21:15');
+  assert.equal(d.getHours(), 21);
+  assert.equal(d.getDate(), 2);
+  assert.equal(parseLocalDateTime(''), null);
+});

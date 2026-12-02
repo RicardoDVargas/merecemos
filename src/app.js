@@ -10,7 +10,7 @@ import { Lifecycle } from './services/lifecycle.js';
 import { toLocalDate } from './services/date/local-date.js';
 import { route, match, currentPath, query, navigate } from './router.js';
 import { h, fill } from './ui/dom.js';
-import { toast, toastError } from './ui/toast.js';
+import { toast, toastError, clearStaleToasts } from './ui/toast.js';
 import * as home from './pages/home.js';
 import * as judgment from './pages/judgment.js';
 import * as result from './pages/result.js';
@@ -136,18 +136,19 @@ async function boot() {
       else renderRoute();
     },
   });
-  await lifecycle.check();
+  const safeCheck = () => lifecycle.check().catch((e) => console.error('Verificação do dia falhou', e));
+  await safeCheck();
 
-  const resume = () => { if (document.visibilityState === 'visible') lifecycle.check(); };
+  const resume = () => { if (document.visibilityState === 'visible') safeCheck(); };
   document.addEventListener('visibilitychange', resume);
   window.addEventListener('focus', resume);
   window.addEventListener('pageshow', resume);
   // Só em primeiro plano: detecta a meia-noite com o app aberto (não depende de execução em segundo plano).
   setInterval(() => {
-    if (document.visibilityState === 'visible' && lifecycle.currentDate !== toLocalDate(clock.now())) lifecycle.check();
+    if (document.visibilityState === 'visible' && lifecycle.currentDate !== toLocalDate(clock.now())) safeCheck();
   }, 20000);
 
-  window.addEventListener('hashchange', renderRoute);
+  window.addEventListener('hashchange', () => { clearStaleToasts(); renderRoute(); });
   await renderRoute();
   registerServiceWorker();
 }

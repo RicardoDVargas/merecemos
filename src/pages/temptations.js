@@ -2,7 +2,7 @@ import { h, clear, fill } from '../ui/dom.js';
 import { openDialog } from '../ui/dialog.js';
 import { TEMPTATION_CATEGORIES, TEMPTATION_TYPES } from '../data/categories.js';
 import { dayTitle, tCatIcon, tCatLabel, tTypeLabel } from '../ui/labels.js';
-import { timeOf, toIsoWithOffset } from '../services/date/local-date.js';
+import { parseLocalDateTime, timeOf, toIsoWithOffset } from '../services/date/local-date.js';
 
 const TYPE_ICONS = { desire: '🤤', realized: '🍽️', resisted: '🛡️' };
 const PAGE = 40;
@@ -13,7 +13,7 @@ function toInputValue(iso) {
   const p = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-const fromInputValue = (v) => toIsoWithOffset(new Date(v));
+const fromInputValue = (v) => toIsoWithOffset(parseLocalDateTime(v));
 
 function typeGrid(selected, onPick) {
   return h('div', { class: 'type-grid', role: 'group', 'aria-label': 'Tipo de ocorrência' },
@@ -33,6 +33,7 @@ function catGrid(selected, onPick) {
 
 export async function openEditDialog(ctx, t) {
   const state = { type: t.type, category: t.category, when: toInputValue(t.occurredAt) };
+  const originalWhen = state.when;
   const auditBox = h('div');
   const saved = await openDialog({
     title: 'Corrigir registro',
@@ -52,9 +53,11 @@ export async function openEditDialog(ctx, t) {
           h('button', { class: 'btn ghost', onclick: () => close(false) }, 'Cancelar'),
           h('button', { class: 'btn primary', onclick: async () => {
             try {
-              if (!state.when) throw new Error('Informe data e hora.');
-              if (new Date(state.when) > new Date()) throw new Error('A data e hora não podem estar no futuro.');
-              await ctx.s.temptations.update(t.id, { type: state.type, category: state.category, occurredAt: fromInputValue(state.when) });
+              if (!parseLocalDateTime(state.when)) throw new Error('Informe data e hora.');
+              if (parseLocalDateTime(state.when) > new Date()) throw new Error('A data e hora não podem estar no futuro.');
+              const changes = { type: state.type, category: state.category };
+              if (state.when !== originalWhen) changes.occurredAt = fromInputValue(state.when); // preserva os segundos originais
+              await ctx.s.temptations.update(t.id, changes);
               close(true);
             } catch (e) { ctx.handleError(e); }
           } }, 'Salvar correção')));
@@ -72,8 +75,8 @@ export function auditList(rows) {
     h('div', null, `${fmtVal(a.fieldChanged, a.oldValue)} → ${fmtVal(a.fieldChanged, a.newValue)}`))));
 }
 
-export function temptationRow(ctx, t) {
-  return h('li', null, h('button', { class: 'list-item', onclick: () => openEditDialog(ctx, t) },
+export function temptationRow(ctx, t, { beforeEdit } = {}) {
+  return h('li', null, h('button', { class: 'list-item', onclick: () => { beforeEdit?.(); openEditDialog(ctx, t); } },
     h('span', { class: `t-dot ${t.type}` }),
     h('span', { style: { fontSize: '20px' } }, tCatIcon(t.category)),
     h('span', { class: 'grow' }, h('b', null, tTypeLabel(t.type)), h('div', { class: 'muted small' }, tCatLabel(t.category))),
@@ -84,16 +87,17 @@ export function temptationRow(ctx, t) {
 export async function render(ctx) {
   const form = { type: null, category: null, custom: null };
   const nowLabel = h('span');
-  const tick = () => { nowLabel.textContent = form.custom ? `${new Date(form.custom).toLocaleDateString('pt-BR')} às ${form.custom.slice(11, 16)}` : `Agora · ${new Date().toLocaleDateString('pt-BR')} às ${timeOf(new Date().toISOString())}`; };
+  const tick = () => { nowLabel.textContent = form.custom ? `${parseLocalDateTime(form.custom).toLocaleDateString('pt-BR')} às ${form.custom.slice(11, 16)}` : `Agora · ${new Date().toLocaleDateString('pt-BR')} às ${timeOf(new Date().toISOString())}`; };
   tick();
   const timer = setInterval(tick, 15000);
-  const submit = h('button', { class: 'btn primary block big', disabled: true, onclick: save }, 'REGISTRAR');
+  const submit = h('button', { class: 'btn primary block big', disabled: true, onclick: save }, 'Registrar');
   const ready = () => { submit.disabled = !(form.type && form.category); };
   const whenInput = h('input', { type: 'datetime-local', style: { display: 'none' }, max: toInputValue(new Date().toISOString()), onchange: (e) => { form.custom = e.target.value || null; tick(); } });
 
   async function save() {
     try {
-      if (form.custom && new Date(form.custom) > new Date()) throw new Error('A data e hora não podem estar no futuro.');
+      if (form.custom && !parseLocalDateTime(form.custom)) throw new Error('Informe data e hora válidas.');
+      if (form.custom && parseLocalDateTime(form.custom) > new Date()) throw new Error('A data e hora não podem estar no futuro.');
       await ctx.s.temptations.create({ type: form.type, category: form.category, occurredAt: form.custom ? fromInputValue(form.custom) : undefined });
       ctx.toast(`${tTypeLabel(form.type)} registrada: ${tCatLabel(form.category)}.`);
       ctx.rerender();
@@ -122,9 +126,9 @@ export async function render(ctx) {
 
   const root = h('div', null,
     h('div', { class: 'card glow' },
-      h('h2', null, '1. O que aconteceu?'),
+      h('h2', null, 'O que aconteceu?'),
       typeGrid(null, (v) => { form.type = v; ready(); }),
-      h('h2', null, '2. Categoria'),
+      h('h2', null, 'Categoria'),
       catGrid(null, (v) => { form.category = v; ready(); }),
       h('div', { class: 'when' }, h('span', null, '🕒 ', nowLabel),
         h('button', { class: 'link-btn', onclick: () => { whenInput.style.display = whenInput.style.display === 'none' ? 'block' : 'none'; } }, 'Ajustar')),

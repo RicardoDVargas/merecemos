@@ -27,8 +27,17 @@ const snapshot = (q) => ({
 const asQuestion = (s) => ({ id: s.questionId, text: s.text, category: s.category, polarity: s.polarity, period: s.period, occurrences: s.occurrences });
 
 export class JudgmentService {
+  #queue = Promise.resolve();
+
   constructor(db, clock, { bank = DEFAULT_BANK, triggers = TRIGGERS, systemPhrases = SYSTEM_PHRASES, rng = Math.random } = {}) {
     Object.assign(this, { db, clock, bank, triggers, systemPhrases, rng });
+  }
+
+  /** Executa alterações uma de cada vez: ler → alterar → gravar nunca se intercalam. */
+  #serial(fn) {
+    const run = this.#queue.then(fn, fn);
+    this.#queue = run.catch(() => {});
+    return run;
   }
 
   today() { return toLocalDate(this.clock.now()); }
@@ -49,7 +58,9 @@ export class JudgmentService {
   }
 
   /** Encerra julgamentos de dias anteriores que ficaram abertos (virada do dia). */
-  async expireStale() {
+  expireStale() { return this.#serial(() => this.#expireStale()); }
+
+  async #expireStale() {
     const today = this.today();
     return this.db.tx('judgments', 'readwrite', async (s) => {
       const all = await req(s.judgments.getAll());
@@ -65,7 +76,9 @@ export class JudgmentService {
   }
 
   /** Inicia (ou retoma) o julgamento do dia. As perguntas ficam gravadas: recarregar não sorteia outras. */
-  async startToday() {
+  startToday() { return this.#serial(() => this.#startToday()); }
+
+  async #startToday() {
     const today = this.today();
     const existing = await this.getByDate(today);
     if (existing) return existing;
@@ -113,14 +126,16 @@ export class JudgmentService {
     const j = await this.get(id);
     if (!j) throw new Error('Julgamento não encontrado.');
     if (j.localDate !== this.today() && (j.status === STATUS.IN_PROGRESS || j.status === STATUS.OBSERVATION)) {
-      await this.expireStale();
+      await this.#expireStale();
       throw new DayChangedError();
     }
     return j;
   }
 
   /** Grava resposta provisória (pode ser trocada até finalizar a rodada). */
-  async saveDraftAnswer(id, round, questionId, answer) {
+  saveDraftAnswer(id, round, questionId, answer) { return this.#serial(() => this.#saveDraftAnswer(id, round, questionId, answer)); }
+
+  async #saveDraftAnswer(id, round, questionId, answer) {
     if (answer !== 'yes' && answer !== 'no') throw new Error('Resposta inválida.');
     const j = await this.#load(id);
     assertCanAnswer(j, round);
@@ -159,18 +174,27 @@ export class JudgmentService {
 
   async #phrase(verdict) {
     const [custom, all] = await Promise.all([this.db.getAll('custom_phrases'), this.db.getAll('judgments')]);
-    const recent = all.filter((x) => x.phrase).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    // Frases de OBSERVAÇÃO e de veredito final têm históricos separados (janela e alternância próprias).
+    const shown = [];
+    for (const x of all) {
+      if (verdict === OBSERVACAO) {
+        if (x.observationPhrase) shown.push({ at: x.rounds[0]?.finalizedAt || x.updatedAt, p: x.observationPhrase });
+      } else if (x.phrase) shown.push({ at: x.completedAt || x.updatedAt, p: x.phrase });
+    }
+    shown.sort((a, b) => new Date(b.at) - new Date(a.at));
     return selectPhrase({
       verdict,
       systemPhrases: this.systemPhrases,
       customPhrases: custom,
-      recent: recent.map((x) => x.phrase.id),
-      lastSource: recent[0]?.phrase.source || null,
+      recent: shown.map((x) => x.p.id),
+      lastSource: shown[0]?.p.source || null,
       rng: this.rng,
     });
   }
 
-  async finalizeRound1(id) {
+  finalizeRound1(id) { return this.#serial(() => this.#finalizeRound1(id)); }
+
+  async #finalizeRound1(id) {
     const j = await this.#load(id);
     assertCanAnswer(j, 1);
     const rules = await this.#rules(j);
@@ -204,7 +228,9 @@ export class JudgmentService {
     return j;
   }
 
-  async finalizeRound2(id) {
+  finalizeRound2(id) { return this.#serial(() => this.#finalizeRound2(id)); }
+
+  async #finalizeRound2(id) {
     const j = await this.#load(id);
     assertCanAnswer(j, 2);
     const rules = await this.#rules(j);
@@ -226,7 +252,9 @@ export class JudgmentService {
   }
 
   /** Decisão pós-veredito: texto livre, não altera pontuação nem veredito. Editável só no próprio dia. */
-  async setNote(id, text) {
+  setNote(id, text) { return this.#serial(() => this.#setNote(id, text)); }
+
+  async #setNote(id, text) {
     const j = await this.get(id);
     if (!j || !canEditNote(j, this.today())) throw new ImmutableJudgmentError('A decisão pós-veredito só pode ser registrada no dia do julgamento.');
     j.postVerdictNote = String(text || '').slice(0, 500).trim();
@@ -239,7 +267,9 @@ export class JudgmentService {
    * Exclusão administrativa (confirmação dupla na interface).
    * O julgamento de HOJE não pode ser excluído: isso permitiria refazer o julgamento do dia.
    */
-  async deleteJudgments(ids) {
+  deleteJudgments(ids) { return this.#serial(() => this.#deleteJudgments(ids)); }
+
+  async #deleteJudgments(ids) {
     const today = this.today();
     return this.db.tx('judgments', 'readwrite', async (s) => {
       let n = 0;

@@ -23,15 +23,15 @@ const skipAnim = async () => { await page.waitForSelector('.reveal-screen', { st
 
 await page.goto(BASE);
 await page.clock.resume();
-await page.waitForSelector('text=O TRIBUNAL ESTÁ PRONTO');
+await page.waitForSelector('text=O tribunal está pronto');
 await shot('01-inicio');
 log('tela inicial');
 
 // ---- Julgamento: 1ª rodada
-await page.click('text=INICIAR JULGAMENTO');
+await page.click('text=Iniciar julgamento');
 await page.waitForSelector('.q-card');
 assert((await page.locator('.q-card').count()) === 7, '7 perguntas');
-assert(await page.locator('text=FINALIZAR 1ª RODADA').isDisabled(), 'finalizar desabilitado antes de responder tudo');
+assert(await page.locator('text=Finalizar 1ª rodada').isDisabled(), 'finalizar desabilitado antes de responder tudo');
 // Recarregar mantém as mesmas perguntas
 const firstQ = await page.locator('.qtext').first().textContent();
 await page.locator('.yn button', { hasText: 'NÃO' }).first().click();
@@ -48,7 +48,7 @@ const cards = page.locator('.q-card');
 for (let i = 0; i < 7; i++) await cards.nth(i).locator('.yn button', { hasText: answers[i] === 'negative' ? 'NÃO' : 'SIM' }).click();
 await page.waitForTimeout(200);
 await shot('02-julgamento');
-await page.click('text=FINALIZAR 1ª RODADA');
+await page.click('text=Finalizar 1ª rodada');
 await page.click('text=Revelar veredito');
 await skipAnim();
 await page.waitForSelector('.verdict .word');
@@ -69,11 +69,11 @@ log('bloqueio e nota pós-veredito');
 await go('#/tentacoes');
 await page.click('.type-btn.desire');
 await page.click('.cat-btn:has-text("Lanches e delivery")');
-await page.click('text=REGISTRAR');
+await page.click('button:text-is("Registrar")');
 await page.waitForSelector('.list-item:has-text("Vontade")');
 await page.click('.type-btn.resisted');
 await page.click('.cat-btn:has-text("Doces e sobremesas")');
-await page.click('text=REGISTRAR');
+await page.click('button:text-is("Registrar")');
 await page.waitForTimeout(300);
 assert((await page.locator('.list .list-item').count()) === 2, 'dois registros');
 await shot('04-tentacoes');
@@ -140,18 +140,18 @@ log('backup exportado, restaurado e arquivo corrompido recusado');
 await go('#/');
 await page.clock.setSystemTime(new Date('2026-12-03T00:01:00'));
 await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-await page.waitForSelector('text=O TRIBUNAL ESTÁ PRONTO');
+await page.waitForSelector('text=O tribunal está pronto');
 log('virada do dia libera novo julgamento');
 
 // Novo julgamento: força OBSERVAÇÃO/condenação respondendo tudo desfavorável
-await page.click('text=INICIAR JULGAMENTO');
+await page.click('text=Iniciar julgamento');
 await page.waitForSelector('.q-card');
 const pol2 = await page.evaluate(async () => {
   const { FIRST_ROUND_QUESTIONS } = await import('./src/data/questions/first-round.js');
   return [...document.querySelectorAll('.qtext')].map((el) => FIRST_ROUND_QUESTIONS.find((q) => q.text === el.textContent).polarity);
 });
 for (let i = 0; i < 7; i++) await page.locator('.q-card').nth(i).locator('.yn button', { hasText: pol2[i] === 'negative' ? 'SIM' : 'NÃO' }).click();
-await page.click('text=FINALIZAR 1ª RODADA');
+await page.click('text=Finalizar 1ª rodada');
 await page.click('text=Revelar veredito');
 await page.waitForSelector('.reveal-screen .final', { timeout: 6000 });
 await shot('08-revelacao');

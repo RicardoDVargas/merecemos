@@ -77,3 +77,13 @@ export function startOfWeek(localDate) {
 export function monthKey(localDate) {
   return localDate.slice(0, 7);
 }
+
+/**
+ * Lê 'AAAA-MM-DDTHH:MM' (valor de <input type=datetime-local>) como horário LOCAL.
+ * Não usar new Date(texto): versões do Safari interpretavam esse formato como UTC.
+ */
+export function parseLocalDateTime(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(v || '');
+  if (!m) return null;
+  return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0), 0);
+}

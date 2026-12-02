@@ -94,3 +94,18 @@ test('aviso de backup manual antigo', async () => {
   app.clock.set('2026-12-20T10:00:00');
   assert.equal(await app.backups.manualBackupStale(), true);
 });
+
+test('backup com entradas nulas é recusado sem travar', () => {
+  const b = { format: 'merecemos-backup', schemaVersion: 1, createdAt: new Date().toISOString(),
+    data: { judgments: [null], temptations: [], temptation_audit: [], custom_phrases: [], rules_versions: [] } };
+  const v = validateBackup(b);
+  assert.equal(v.ok, false);
+});
+
+test('backup com rodada interna corrompida é recusado', async () => {
+  const app = await makeApp();
+  await seedData(app);
+  const b = await app.backups.build('manual');
+  b.data.judgments[0].rounds = [null];
+  assert.equal(validateBackup(b).ok, false);
+});

@@ -1,6 +1,7 @@
 import { h, clear } from '../ui/dom.js';
 import { confirmDialog, doubleConfirm } from '../ui/dialog.js';
 import { validateBackup } from '../domain/backup/backup-format.js';
+import { toIsoWithOffset } from '../services/date/local-date.js';
 
 const TYPE_LABEL = { automatic: 'Automático', manual: 'Manual', pre_restore: 'Antes de restaurar' };
 const COUNT_LABEL = { judgments: 'julgamentos', temptations: 'tentações', temptation_audit: 'correções', custom_phrases: 'frases', rules_versions: 'versões de regras' };
@@ -9,7 +10,7 @@ const countsText = (c) => Object.entries(c).filter(([k]) => k !== 'rules_version
 
 /** Entrega o arquivo: compartilhamento nativo (iOS → “Salvar em Arquivos”/iCloud/Drive) ou download. */
 export async function deliverFile(backup) {
-  const stamp = backup.createdAt.slice(0, 16).replace(/[:T]/g, '-');
+  const stamp = toIsoWithOffset(new Date(backup.createdAt)).slice(0, 16).replace(/[:T]/g, '-');
   const name = `merecemos-backup-${stamp}.json`;
   const blob = new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' });
   const file = typeof File === 'function' ? new File([blob], name, { type: 'application/json' }) : null;
@@ -42,8 +43,9 @@ export async function render(ctx) {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (!f) return;
-    const text = await f.text();
-    const v = validateBackup(text);
+    let v;
+    try { v = validateBackup(await f.text()); }
+    catch { v = { ok: false, errors: ['Não foi possível ler este arquivo.'] }; }
     clear(restoreBox);
     if (!v.ok) { restoreBox.append(h('div', { class: 'notice danger' }, h('b', null, 'Arquivo recusado. '), v.errors.join(' '))); return; }
     restoreBox.append(h('div', { class: 'card glow' },

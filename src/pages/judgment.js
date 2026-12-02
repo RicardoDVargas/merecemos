@@ -22,7 +22,7 @@ export async function render(ctx) {
 
   const progressFill = h('div', { style: { width: '0%' } });
   const counter = h('span', { class: 'muted small' });
-  const finishBtn = h('button', { class: 'btn primary big block', disabled: true, onclick: finish }, round === 1 ? 'FINALIZAR 1ª RODADA' : 'FINALIZAR JULGAMENTO');
+  const finishBtn = h('button', { class: 'btn primary big block', disabled: true, onclick: finish }, round === 1 ? 'Finalizar 1ª rodada' : 'Finalizar julgamento');
   const update = () => {
     const n = r.questions.filter((q) => draft[q.questionId]).length;
     progressFill.style.width = `${(n / total) * 100}%`;
@@ -33,6 +33,7 @@ export async function render(ctx) {
   const cards = r.questions.map((q, i) => {
     const card = h('div', { class: `q-card${draft[q.questionId] ? ' answered' : ''}` });
     const btn = (val) => h('button', {
+      'data-val': val,
       'aria-pressed': String(draft[q.questionId] === val),
       onclick: async (e) => {
         const prev = draft[q.questionId];
@@ -42,7 +43,11 @@ export async function render(ctx) {
         update();
         try { await svc.saveDraftAnswer(j.id, round, q.questionId, val); }
         catch (err) {
+          if (draft[q.questionId] !== val) { ctx.handleError(err); return; } // já houve um toque mais novo
           if (prev) draft[q.questionId] = prev; else delete draft[q.questionId];
+          card.querySelectorAll('.yn button').forEach((b) => b.setAttribute('aria-pressed', String(!!prev && b.dataset.val === prev)));
+          card.classList.toggle('answered', !!prev);
+          update();
           ctx.handleError(err);
         }
       },

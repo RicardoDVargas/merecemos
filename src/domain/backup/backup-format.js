@@ -45,13 +45,18 @@ export function validateBackup(input) {
   if (!isObj(b.data)) return { ok: false, errors: ['Backup sem dados.'] };
   for (const s of DATA_STORES) {
     if (!Array.isArray(b.data[s])) errors.push(`Coleção "${s}" ausente ou inválida.`);
+    else if (b.data[s].some((r) => !isObj(r))) errors.push(`Coleção "${s}" contém registros vazios ou inválidos.`);
   }
   if (errors.length) return { ok: false, errors };
 
   const ids = (arr) => new Set(arr.map((r) => r.id));
   const dates = new Set();
   b.data.judgments.forEach((j, i) => {
-    if (!isStr(j.id) || !isValidLocalDate(j.localDate) || !isStr(j.status) || !Array.isArray(j.rounds)) {
+    const roundOk = (r) => isObj(r) && [1, 2].includes(r.round) && Array.isArray(r.questions)
+      && r.questions.every((q) => isObj(q) && isStr(q.questionId) && isStr(q.text) && isStr(q.category) && ['negative', 'positive'].includes(q.polarity))
+      && Array.isArray(r.answers ?? []) && (r.answers ?? []).every((a) => isObj(a) && ['yes', 'no'].includes(a.answer));
+    const STATUSES = ['in_progress', 'observation', 'completed', 'expired'];
+    if (!isStr(j.id) || !isValidLocalDate(j.localDate) || !STATUSES.includes(j.status) || !Array.isArray(j.rounds) || !j.rounds.length || !j.rounds.every(roundOk)) {
       errors.push(`Julgamento #${i + 1} inválido.`);
     } else if (dates.has(j.localDate)) {
       errors.push(`Mais de um julgamento na data ${j.localDate}.`);

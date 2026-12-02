@@ -22,7 +22,7 @@ export async function render(ctx, { id }, query) {
         h('div', { class: 'sub' }, 'A 1ª RODADA ESTÁ BLOQUEADA')),
       h('div', { class: 'card' },
         h('p', null, 'O casal não foi liberado nem condenado. Uma rodada complementar decide o veredito final.'),
-        h('button', { class: 'btn primary big block', onclick: () => ctx.navigate('/julgamento') }, '▶ SEGUNDA RODADA')));
+        h('button', { class: 'btn primary big block', onclick: () => ctx.navigate('/julgamento') }, 'Ir para a segunda rodada')));
   }
 
   if (j.status === 'expired') {

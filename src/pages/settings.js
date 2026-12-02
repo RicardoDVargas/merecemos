@@ -102,13 +102,21 @@ export async function renderRulesEdit(ctx) {
   ];
   const inputs = {};
   const msgs = h('div');
+  const invalid = [];
   const proposal = () => {
     const p = structuredClone({ firstRound: base.firstRound, secondRound: base.secondRound });
-    for (const [r, k] of fields) p[r][k] = toUnits(String(inputs[`${r}.${k}`].value).replace(',', '.'));
+    invalid.length = 0;
+    for (const [r, k, label] of fields) {
+      const inp = inputs[`${r}.${k}`];
+      const n = Number(String(inp.value).trim().replace(',', '.'));
+      if (inp.value === '' || inp.validity?.badInput || !Number.isFinite(n)) invalid.push(`${label}: informe um número.`);
+      else p[r][k] = toUnits(n);
+    }
     return p;
   };
   const check = () => {
     const p = proposal();
+    if (invalid.length) { fill(msgs, ...invalid.map((e) => h('div', { class: 'notice danger' }, e))); return { p, errors: invalid }; }
     const { errors, warnings } = validateRules({ ...DEFAULT_RULES, ...p, firstRound: { ...DEFAULT_RULES.firstRound, ...p.firstRound }, secondRound: { ...DEFAULT_RULES.secondRound, ...p.secondRound } });
     fill(msgs, ...errors.map((e) => h('div', { class: 'notice danger' }, e)), ...warnings.map((w) => h('div', { class: 'notice' }, w)));
     return { p, errors };
@@ -126,7 +134,7 @@ export async function renderRulesEdit(ctx) {
   };
   return h('div', null,
     h('h2', null, 'Alterar regras'),
-    h('div', { class: 'notice info' }, 'Mudanças valem a partir de amanhã. Use valores em múltiplos de 0,25 (ex.: -0,5 ou 1,25). O número de perguntas e os limites de categoria são fixos.'),
+    h('div', { class: 'notice info' }, 'Mudanças valem a partir de amanhã. Use múltiplos de 0,25 (ex.: -0.5 ou 1.25). O número de perguntas e os limites de categoria são fixos.'),
     pending ? h('div', { class: 'notice' }, `Já existe uma alteração agendada para ${formatDateBR(pending.effectiveDate)}. Salvar substitui essa alteração. `,
       h('button', { class: 'link-btn', onclick: async () => { await ctx.s.settings.cancelPendingRules(); ctx.toast('Alteração cancelada.'); ctx.rerender(); } }, 'Cancelar agendamento')) : null,
     h('div', { class: 'card' }, fields.map(([r, k, label]) => {

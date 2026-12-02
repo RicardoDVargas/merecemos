@@ -83,3 +83,23 @@ O modelo (`in_progress`, `observation`, `completed`) não dizia o que acontece c
 - Os dados vivem no navegador do aparelho: desinstalar o app ou limpar dados do site apaga tudo. **Exportar backup é a única proteção real.**
 - Backup automático fica dentro do próprio navegador — protege contra erros, não contra perda do celular.
 - No iPhone, use sempre o ícone instalado (Safari comum e app instalado têm armazenamentos separados).
+
+## 6. Revisão aprofundada v1.1 (após primeiro uso real)
+Duas rodadas de code review encontraram e corrigiram:
+
+| Problema | Correção |
+|---|---|
+| Toques rápidos em perguntas diferentes podiam **perder respostas** (gravações paralelas se sobrescreviam) | Todas as alterações de julgamento passam por uma fila única |
+| Resposta gravada exatamente na meia-noite podia “ressuscitar” o julgamento de ontem | Expiração e exclusão também entram na fila |
+| Corrigir só o tipo/categoria de uma tentação gerava falsa alteração de horário na auditoria | A data só é enviada se foi mudada |
+| Campo de regra vazio virava 0 silenciosamente | Campo vazio/inválido é erro |
+| Frases de OBSERVAÇÃO podiam repetir; após OBSERVAÇÃO a frase final era sempre do casal | Históricos de frases separados por tipo |
+| 2ª rodada perguntava sobre “hoje” por causa de algo admitido para “ontem” | Contexto só pelo que aconteceu hoje |
+| Backup com registros nulos ou rodadas corrompidas travava ou passava na validação | Validação profunda + mensagem amigável |
+| Nome do arquivo de backup usava horário UTC | Horário local |
+| Safari antigo lia data/hora do formulário em UTC | Leitura manual como horário local |
+| Diálogos podiam passar da tela no iOS < 15.4 | Alternativa a `dvh` |
+| Falha na verificação do dia deixava a tela em branco ou nunca detectava a virada | Tratamento de erro e nova tentativa |
+| Avisos ficavam presos na tela ao trocar de página | Somem ao navegar |
+
+Visual: fonte arcade reservada ao logo e ao veredito; sem linhas de varredura; brilhos neon só nos detalhes; botões e cartões planos; textos sem CAIXA ALTA.

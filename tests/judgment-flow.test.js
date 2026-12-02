@@ -158,3 +158,55 @@ test('frases: personalizadas entram na seleção e respeitam a categoria', async
   assert.equal(done.finalVerdict, 'NAO_MERECEM');
   assert.equal(done.phrase, null); // frase de liberação não aparece em condenação
 });
+
+test('respostas dadas em paralelo (toques rápidos) não se perdem', async () => {
+  const app = await makeApp();
+  const j = await app.judgments.startToday();
+  await Promise.all(j.rounds[0].questions.map((q) => app.judgments.saveDraftAnswer(j.id, 1, q.questionId, 'no')));
+  const saved = await app.judgments.get(j.id);
+  assert.equal(Object.keys(saved.rounds[0].draft).length, 7);
+  const done = await app.judgments.finalizeRound1(j.id);
+  assert.equal(done.status === 'completed' || done.status === 'observation', true);
+});
+
+test('frases de OBSERVAÇÃO não se repetem em dias seguidos', async () => {
+  const app = await makeApp('2026-12-01T10:00:00', { triggers: [] });
+  const seen = [];
+  for (let d = 1; d <= 3; d++) {
+    app.clock.set(`2026-12-0${d}T10:00:00`);
+    const j = await app.judgments.startToday();
+    let k = 0;
+    await answerAll(app.judgments, j, 1, () => k++ >= 3);
+    seen.push((await app.judgments.finalizeRound1(j.id)).observationPhrase.id);
+  }
+  assert.equal(new Set(seen).size, 3, seen.join());
+});
+
+test('resposta gravada na virada não ressuscita julgamento expirado', async () => {
+  const app = await makeApp('2026-12-02T23:59:59');
+  const j = await app.judgments.startToday();
+  const q = j.rounds[0].questions[0].questionId;
+  const save = app.judgments.saveDraftAnswer(j.id, 1, q, 'no');
+  app.clock.set('2026-12-03T00:00:01');
+  const exp = app.judgments.expireStale();
+  await Promise.allSettled([save, exp]);
+  await app.judgments.expireStale();
+  assert.equal((await app.judgments.get(j.id)).status, 'expired');
+});
+
+test('veredito final após OBSERVAÇÃO continua alternando sistema/casal', async () => {
+  const app = await makeApp('2026-12-01T10:00:00', { triggers: [] });
+  await app.phrases.create({ text: 'Frase do casal A', category: 'any' });
+  await app.phrases.create({ text: 'Frase do casal B', category: 'any' });
+  const sources = [];
+  for (let d = 1; d <= 4; d++) {
+    app.clock.set(`2026-12-0${d}T10:00:00`);
+    const j = await app.judgments.startToday();
+    let k = 0;
+    await answerAll(app.judgments, j, 1, () => k++ >= 3);
+    const obs = await app.judgments.finalizeRound1(j.id);
+    await answerAll(app.judgments, obs, 2, () => true);
+    sources.push((await app.judgments.finalizeRound2(j.id)).phrase.source);
+  }
+  assert.ok(sources.includes('system') && sources.includes('custom'), sources.join());
+});

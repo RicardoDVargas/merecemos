@@ -23,5 +23,5 @@ export function pixelSvg(kind) {
   grid.forEach((row, y) => [...row].forEach((c, x) => {
     if (c === 'X' || c === 'o') rects += `<rect x="${x + ox}" y="${y + oy}" width="1.02" height="1.02" fill="${p[c]}"/>`;
   }));
-  return `<svg class="pixel" viewBox="0 0 ${size} ${size}" aria-hidden="true" style="filter:drop-shadow(0 0 6px ${p.X})">${rects}</svg>`;
+  return `<svg class="pixel" viewBox="0 0 ${size} ${size}" aria-hidden="true" style="filter:drop-shadow(0 0 4px ${p.X}66)">${rects}</svg>`;
 }

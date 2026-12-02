@@ -18,8 +18,8 @@ export class Lifecycle {
   async #run() {
     const today = toLocalDate(this.clock.now());
     const changed = this.currentDate !== null && this.currentDate !== today;
+    await this.judgments.expireStale(); // se falhar, a data não é marcada e a próxima verificação tenta de novo
     this.currentDate = today;
-    await this.judgments.expireStale();
     let backup = null;
     try { backup = await this.backups.maybeAutomatic(); } catch (e) { console.warn('Backup automático falhou', e); }
     if (changed && this.onDayChange) this.onDayChange(today);

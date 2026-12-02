@@ -91,7 +91,7 @@ test('2ª rodada: 3 a 5 perguntas, contextualizadas, sem repetir ocorrências da
     const r2 = selectSecondRound({ bank, judgmentDate: D, firstRoundItems: items, firstScore: 100, rules: DEFAULT_RULES, rng });
     assert.ok(r2.length >= 3 && r2.length <= 5);
     assert.equal(new Set(r2.map((q) => q.id)).size, r2.length);
-    const unfavOcc = new Set(items.filter((x) => !x.isFavorable).flatMap((x) => x.question.occurrences));
+    const unfavOcc = new Set(items.filter((x) => !x.isFavorable && x.question.period !== 'yesterday').flatMap((x) => x.question.occurrences));
     for (const q of r2) {
       assert.equal(q.round, 2);
       if (q.requires.length) assert.ok(q.requires.some((o) => unfavOcc.has(o)), `${q.id} fora de contexto`);
@@ -101,5 +101,15 @@ test('2ª rodada: 3 a 5 perguntas, contextualizadas, sem repetir ocorrências da
     // prioriza perguntas contextualizadas quando existem
     const contextual = SECOND_ROUND_QUESTIONS.filter((q) => q.requires.some((o) => unfavOcc.has(o)));
     if (contextual.length >= 3) assert.ok(r2.some((q) => q.requires.length));
+  }
+});
+
+test('2ª rodada não usa contexto de ontem para perguntas sobre hoje', () => {
+  const F05 = FIRST_ROUND_QUESTIONS.find((q) => q.id === 'F05'); // batata frita ONTEM
+  const others = FIRST_ROUND_QUESTIONS.filter((q) => ['G01', 'C05', 'B05', 'D03', 'I05', 'C03'].includes(q.id));
+  const items = [{ question: F05, isFavorable: false }, ...others.map((q) => ({ question: q, isFavorable: true }))];
+  for (let i = 0; i < 50; i++) {
+    const r2 = selectSecondRound({ bank, judgmentDate: D, firstRoundItems: items, firstScore: 100, rules: DEFAULT_RULES, rng: seeded(i) });
+    assert.ok(r2.every((q) => !q.requires.includes('batata-frita')), r2.map((q) => q.id).join());
   }
 });

@@ -119,7 +119,7 @@ function calendarCard(ctx, allJ, allT, today, redraw) {
     const ts = allT.filter((t) => t.localDate === d.localDate);
     await openDialog({ title: dayTitle(d.localDate), build: (close) => h('div', null,
       h('p', { class: 'muted' }, 'Dia sem julgamento. Nada foi presumido.'),
-      ts.length ? h('ul', { class: 'list' }, ts.map((t) => temptationRow(ctx, t))) : h('p', null, 'Nenhuma tentação registrada.'),
+      ts.length ? h('ul', { class: 'list' }, ts.map((t) => temptationRow(ctx, t, { beforeEdit: () => close() }))) : h('p', null, 'Nenhuma tentação registrada.'),
       h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => close() }, 'Fechar'))) });
   };
   return h('div', { class: 'card' },

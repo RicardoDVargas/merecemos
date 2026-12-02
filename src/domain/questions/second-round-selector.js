@@ -21,7 +21,8 @@ export function secondRoundSize(firstScore, rules, rng = Math.random) {
 export function selectSecondRound({ bank, judgmentDate, firstRoundItems, firstScore, rules, rng = Math.random }) {
   const s = rules.secondRound;
   const n = secondRoundSize(firstScore, rules, rng);
-  const unfav = firstRoundItems.filter((i) => !i.isFavorable);
+  // Perguntas complementares falam de hoje: o contexto vem só do que foi admitido para HOJE.
+  const unfav = firstRoundItems.filter((i) => !i.isFavorable && i.question.period !== 'yesterday');
   const unfavOcc = new Set(unfav.flatMap((i) => i.question.occurrences || []));
   const unfavCat = new Set(unfav.map((i) => i.question.category));
   const askedKeys = new Set(firstRoundItems.flatMap((i) => occurrenceKeys(i.question, judgmentDate)));
