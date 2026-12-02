@@ -121,7 +121,11 @@ await page.click('text=+ Nova frase');
 await page.fill('.dialog textarea', 'Hoje o cardápio é arroz e arrependimento.');
 await page.click('.dialog >> text=Salvar');
 await page.waitForSelector('text=Hoje o cardápio');
+await go('#/config/regras');
+await page.waitForSelector('.badge.CAOS_DOMESTICO');
+assert((await page.locator('text=0–1 erro').count()) === 1, 'régua mostra 0–1 erro');
 await go('#/config/regras/editar');
+await page.waitForSelector('text=Como fica a régua');
 await page.locator('input[type=number]').first().fill('-1');
 await page.click('text=Salvar');
 await page.locator('.dialog button', { hasText: 'Salvar' }).click();
@@ -169,9 +173,9 @@ await page.waitForSelector('.reveal-screen .final', { timeout: 6000 });
 await shot('08-revelacao');
 await skipAnim();
 await page.waitForSelector('.verdict .word');
-assert((await page.locator('.verdict .word').textContent()) === 'NÃO MERECEM', 'NÃO MERECEM');
+assert((await page.locator('.verdict .word').textContent()) === 'CAOS DOMÉSTICO', 'CAOS DOMÉSTICO com 7 erros');
 await page.waitForTimeout(1200); await shot('09-resultado-nao-merecem');
-log('condenação com tela de derrota');
+log('caos doméstico com tela de derrota');
 
 // ---- Offline
 const swReady = await page.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!r.active; });

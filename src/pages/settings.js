@@ -2,10 +2,10 @@ import { h, clear, fill } from '../ui/dom.js';
 import { confirmDialog, openDialog } from '../ui/dialog.js';
 import { PHRASE_CATEGORIES } from '../data/categories.js';
 import { MAX_PHRASE_LENGTH } from '../services/phrase-service.js';
-import { formatPoints, toUnits, validateRules, DEFAULT_RULES } from '../domain/rules/rules.js';
+import { formatPoints, toUnits, validateRules, verdictByErrors, DEFAULT_RULES } from '../domain/rules/rules.js';
 import { formatDateBR } from '../services/date/local-date.js';
 import { auditList } from './temptations.js';
-import { tCatLabel, tTypeLabel } from '../ui/labels.js';
+import { tCatLabel, tTypeLabel, verdictLabel } from '../ui/labels.js';
 import { APP_VERSION } from '../version.js';
 import { QUESTION_BANK_VERSION } from '../data/questions/first-round.js';
 
@@ -73,13 +73,11 @@ export async function renderRulesInfo(ctx) {
       h('p', null, 'O casal é julgado como unidade, uma vez por dia. Depois de concluído, o julgamento não pode ser refeito. Um novo ciclo começa à meia-noite (horário do aparelho). Se o dia virar com um julgamento aberto, ele é encerrado sem veredito.'),
       h('h3', null, '2. Primeira rodada'),
       h('p', null, `${f.questionCount} perguntas de SIM ou NÃO, todas na mesma tela. Cada pergunta tem um lado bom e um lado ruim: às vezes o SIM pesa contra, às vezes é o NÃO. Resposta favorável vale ${formatPoints(f.favorable)}; desfavorável vale ${formatPoints(f.unfavorable)}. A pontuação fica oculta até finalizar.`),
-      h('ul', null,
-        h('li', null, `Até ${formatPoints(f.releaseMax)}: LIBERADOS.`),
-        h('li', null, `Acima de ${formatPoints(f.releaseMax)} e abaixo de ${formatPoints(f.condemnMin)}: OBSERVAÇÃO.`),
-        h('li', null, `A partir de ${formatPoints(f.condemnMin)}: NÃO MERECEM.`)),
+      h('p', { class: 'muted small' }, '“Erro” é uma resposta que pesa contra o casal. A régua atual:'),
+      errorScale(active),
       h('h3', null, '3. Gatilhos especiais'),
       h('p', null, 'Certas combinações de respostas na primeira rodada condenam automaticamente e encerram o julgamento. Elas só punem, nunca absolvem. Quais são? Segredo do tribunal.'),
-      h('p', null, h('b', null, 'Caos doméstico: '), `se as respostas desfavoráveis da primeira rodada somarem ${formatPoints(f.chaosMin).replace('+', '')} pontos ou mais, a condenação é automática — erros demais em um só dia.`),
+      h('p', null, h('b', null, 'Caos doméstico: '), `se as respostas desfavoráveis da primeira rodada somarem ${formatPoints(f.chaosMin).replace('+', '')} pontos ou mais, o veredito é CAOS DOMÉSTICO — erros demais em um só dia. Conta como condenação.`),
       h('h3', null, '4. Segunda rodada (só em OBSERVAÇÃO)'),
       h('p', null, `Algumas perguntas complementares (entre ${s.minQuestions} e ${s.maxQuestions}) sobre intenção, circunstância, disciplina, reincidência e responsabilidade. Favorável vale ${formatPoints(s.favorable)}; desfavorável, ${formatPoints(s.unfavorable)}. Somando com a primeira rodada: total até ${formatPoints(s.releaseMax)} libera; acima disso, condena. Sem gatilhos aqui.`),
       h('h3', null, '5. Bloqueio'),
@@ -87,6 +85,23 @@ export async function renderRulesInfo(ctx) {
       h('h3', null, '6. Tentações'),
       h('p', null, 'Vontades, realizações e resistências são registros à parte e não alteram o julgamento.')),
     h('a', { class: 'btn block', href: '#/config/regras/editar' }, '⚖️ Alterar regras'));
+}
+
+/** Tabela "erros → resultado" agrupando faixas (ex.: 0–1 erro: LIBERADOS). */
+export function errorScale(rules) {
+  const rows = verdictByErrors(rules);
+  const groups = [];
+  for (const r of rows) {
+    const last = groups[groups.length - 1];
+    if (last && last.verdict === r.verdict) last.to = r.errors; else groups.push({ verdict: r.verdict, from: r.errors, to: r.errors });
+  }
+  const range = (g) => {
+    const plural = g.from === 1 && g.to === 1 ? 'erro' : (g.from === 0 && g.to === 1 ? 'erro' : 'erros');
+    if (g.to === rules.firstRound.questionCount && g.from !== g.to) return `${g.from}+ erros`;
+    return g.from === g.to ? `${g.from} ${plural}` : `${g.from}–${g.to} ${plural}`;
+  };
+  return h('ul', { class: 'list', style: { margin: '4px 0 12px' } }, groups.map((g) => h('li', { class: 'spread', style: { padding: '8px 0' } },
+    h('span', null, range(g)), h('span', { class: `badge ${g.verdict}` }, verdictLabel(g.verdict)))));
 }
 
 // ---------- Regras (edição) ----------
@@ -101,6 +116,7 @@ export async function renderRulesEdit(ctx) {
     ['firstRound', 'chaosMin', 'Caos doméstico: pontos desfavoráveis a partir de'],
     ['secondRound', 'favorable', '2ª rodada · resposta favorável'],
     ['secondRound', 'unfavorable', '2ª rodada · resposta desfavorável'],
+    ['secondRound', 'releaseMax', '2ª rodada · LIBERADOS se o total ficar até'],
   ];
   const inputs = {};
   const msgs = h('div');
@@ -120,7 +136,9 @@ export async function renderRulesEdit(ctx) {
     const p = proposal();
     if (invalid.length) { fill(msgs, ...invalid.map((e) => h('div', { class: 'notice danger' }, e))); return { p, errors: invalid }; }
     const { errors, warnings } = validateRules({ ...DEFAULT_RULES, ...p, firstRound: { ...DEFAULT_RULES.firstRound, ...p.firstRound }, secondRound: { ...DEFAULT_RULES.secondRound, ...p.secondRound } });
-    fill(msgs, ...errors.map((e) => h('div', { class: 'notice danger' }, e)), ...warnings.map((w) => h('div', { class: 'notice' }, w)));
+    const merged = { ...DEFAULT_RULES, firstRound: { ...DEFAULT_RULES.firstRound, ...p.firstRound }, secondRound: { ...DEFAULT_RULES.secondRound, ...p.secondRound } };
+    fill(msgs, ...errors.map((e) => h('div', { class: 'notice danger' }, e)), ...warnings.map((w) => h('div', { class: 'notice' }, w)),
+      errors.length ? null : [h('p', { class: 'muted small', style: { marginTop: '8px' } }, 'Como fica a régua da 1ª rodada:'), errorScale(merged)]);
     return { p, errors };
   };
   const save = async () => {
@@ -134,7 +152,7 @@ export async function renderRulesEdit(ctx) {
       ctx.navigate('/config/regras');
     } catch (e) { ctx.handleError(e); }
   };
-  return h('div', null,
+  const root = h('div', null,
     
     h('div', { class: 'notice info' }, 'Mudanças valem a partir de amanhã. Use múltiplos de 0,25 (ex.: -0.5 ou 1.25). O número de perguntas e os limites de categoria são fixos.'),
     pending ? h('div', { class: 'notice' }, `Já existe uma alteração agendada para ${formatDateBR(pending.effectiveDate)}. Salvar substitui essa alteração. `,
@@ -147,6 +165,8 @@ export async function renderRulesEdit(ctx) {
     h('div', { class: 'grid-2' },
       h('button', { class: 'btn', onclick: () => { for (const [r, k] of fields) inputs[`${r}.${k}`].value = String(DEFAULT_RULES[r][k] / 100); check(); } }, 'Valores originais'),
       h('button', { class: 'btn primary', onclick: save }, 'Salvar')));
+  check(); // mostra a régua atual logo ao abrir
+  return root;
 }
 
 // ---------- Auditoria de tentações ----------

@@ -1,10 +1,11 @@
 import { scoreRound } from './scoring.js';
 import { evaluateTriggers } from './triggers.js';
-import { CHAOS_TRIGGER } from '../../data/questions/triggers.js';
 
 export const LIBERADOS = 'LIBERADOS';
 export const OBSERVACAO = 'OBSERVACAO';
 export const NAO_MERECEM = 'NAO_MERECEM';
+export const CAOS_DOMESTICO = 'CAOS_DOMESTICO'; // erros demais: veredito próprio, conta como condenação
+export const isCondemnation = (v) => v === NAO_MERECEM || v === CAOS_DOMESTICO;
 
 export function classifyFirstRound(score, f) {
   if (score <= f.releaseMax) return LIBERADOS;
@@ -17,7 +18,10 @@ export function classifySecondRound(total, s) {
 }
 
 /**
- * 1ª rodada: pontua, verifica gatilhos; gatilho acionado => NÃO MERECEM e encerra.
+ * 1ª rodada: pontua e verifica, nesta ordem:
+ *  1. Caos doméstico (pontos desfavoráveis >= chaosMin) => CAOS DOMÉSTICO e encerra;
+ *  2. gatilhos secretos => NÃO MERECEM e encerra;
+ *  3. faixas de pontuação.
  * @param items [{question, answer}]
  */
 export function evaluateFirstRound(items, rules, triggers) {
@@ -28,9 +32,10 @@ export function evaluateFirstRound(items, rules, triggers) {
   const triggerIds = evaluateTriggers(enriched, triggers);
   // Caos doméstico: soma só dos pontos DESFAVORÁVEIS (os "erros"), independente dos acertos.
   const unfavorablePoints = details.filter((d) => !d.isFavorable).reduce((s, d) => s + d.pointsAwarded, 0);
-  if (f.chaosMin != null && unfavorablePoints >= f.chaosMin) triggerIds.push(CHAOS_TRIGGER.id);
-  const verdict = triggerIds.length ? NAO_MERECEM : classifyFirstRound(total, f);
-  return { score: total, unfavorablePoints, details, triggerIds, verdict, final: verdict !== OBSERVACAO };
+  const chaos = f.chaosMin != null && unfavorablePoints >= f.chaosMin;
+  const verdict = chaos ? CAOS_DOMESTICO : triggerIds.length ? NAO_MERECEM : classifyFirstRound(total, f);
+  // No Caos, os gatilhos secretos não contam (o Caos prevalece e é o motivo da condenação).
+  return { score: total, unfavorablePoints, chaos, details, triggerIds: chaos ? [] : triggerIds, verdict, final: verdict !== OBSERVACAO };
 }
 
 /** 2ª rodada: soma à 1ª e aplica o limite final. Não usa gatilhos. */

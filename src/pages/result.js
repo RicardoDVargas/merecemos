@@ -58,10 +58,11 @@ export async function render(ctx, { id }, query) {
       h('div', { class: 'art', html: pixelSvg(v) }),
       h('div', { class: 'word' }, verdictLabel(v)),
       j.phrase ? h('p', { class: 'phrase' }, j.phrase.text) : null,
-      h('div', { class: 'sub' }, j.triggerIds.length
-        ? 'CONDENAÇÃO AUTOMÁTICA · GATILHO ESPECIAL'
+      h('div', { class: 'sub' }, v === 'CAOS_DOMESTICO'
+        ? 'ERROS DEMAIS EM UM SÓ DIA'
+        : j.triggerIds.length ? 'CONDENAÇÃO AUTOMÁTICA · GATILHO ESPECIAL'
         : j.firstRoundVerdict === 'OBSERVACAO' ? 'DECIDIDO NA 2ª RODADA' : 'DECIDIDO NA 1ª RODADA')),
-    j.triggerNames?.length ? h('div', { class: 'notice danger' }, `Gatilho acionado: ${j.triggerNames.join(', ')}.`) : null,
+    j.triggerNames?.length && v === 'NAO_MERECEM' ? h('div', { class: 'notice danger' }, `Gatilho acionado: ${j.triggerNames.join(', ')}.`) : null,
     noteBox(),
     h('div', { class: 'grid-2' },
       h('a', { class: 'btn', href: `#/historico/${j.id}` }, 'Ver respostas'),

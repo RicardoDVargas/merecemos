@@ -1,7 +1,7 @@
 // Gráficos simples em HTML/CSS (leves, legíveis em tela pequena, funcionam offline).
 import { h } from './dom.js';
 
-export const COLORS = { LIBERADOS: '#3dff8f', NAO_MERECEM: '#ff2e55', desire: '#ffe14d', realized: '#ff2e55', resisted: '#3dff8f', purple: '#a259ff', neon: '#38f9d7' };
+export const COLORS = { LIBERADOS: '#3dff8f', NAO_MERECEM: '#ff2e55', CAOS_DOMESTICO: '#ff8a1f', desire: '#ffe14d', realized: '#ff2e55', resisted: '#3dff8f', purple: '#a259ff', neon: '#38f9d7' };
 
 /** Barras horizontais: rows [{label, value, color}] */
 export function barList(rows, { max } = {}) {

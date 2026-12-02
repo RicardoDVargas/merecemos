@@ -3,10 +3,12 @@ const ART = {
   skull: ['..XXXXXXXX..', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', 'XX..XXXX..XX', 'XX..XXXX..XX', 'XXXXXXXXXXXX', 'XXXXX..XXXXX', '.XXXXXXXXXX.', '..XoXoXoXX..', '..XXXXXXXX..', '...X.X.X....'],
   heart: ['.XX...XX.', 'XoXX.XXXX', 'XoXXXXXXX', 'XXXXXXXXX', '.XXXXXXX.', '..XXXXX..', '...XXX...', '....X....'],
   eye: ['...XXXXX...', '.XX.....XX.', 'X...ooo...X', 'X..ooXoo..X', 'X...ooo...X', '.XX.....XX.', '...XXXXX...'],
+  flame: ['.....X.....', '....XX.....', '....XXX..X.', '...XXXX.XX.', '..XXXoXXXX.', '.XXXooXXXXX', '.XXooooXXXX', 'XXXooooooXX', 'XXooooooooX', 'XXooooooooX', '.XXooooooX.', '..XXXXXXXX.'],
   joystick: ['....XX....', '...XXXX...', '...XXXX...', '....XX....', '....oo....', '....oo....', '.XXXXXXXX.', 'XXooXXXXXX', 'XXXXXXXXXX'],
 };
 const PALETTE = {
   NAO_MERECEM: { art: 'skull', X: '#ff2e55', o: '#2a0010' },
+  CAOS_DOMESTICO: { art: 'flame', X: '#ff5a1f', o: '#ffd23f' },
   LIBERADOS: { art: 'heart', X: '#3dff8f', o: '#eafff3' },
   OBSERVACAO: { art: 'eye', X: '#ffe14d', o: '#a259ff' },
   idle: { art: 'joystick', X: '#a259ff', o: '#ff2e55' },

@@ -19,6 +19,5 @@ export const TRIGGERS = [
   },
 ];
 
-// "Caos doméstico" não é combinação secreta: é um PARÂMETRO das regras (firstRound.chaosMin).
-// Condena automaticamente quando a soma dos pontos DESFAVORÁVEIS da 1ª rodada atinge o limite.
-export const CHAOS_TRIGGER = { id: 'TRG-CAOS', name: 'Caos doméstico' };
+// "Caos doméstico" não é gatilho secreto: é um VEREDITO próprio definido pelo parâmetro
+// das regras firstRound.chaosMin (ver domain/judgment/verdict.js).

@@ -35,8 +35,8 @@ test('soma em inteiros, sem erro de ponto flutuante', () => {
   assert.equal(formatPoints(0), '0,00');
 });
 
-test('com as regras aprovadas, OBSERVAÇÃO só ocorre com exatamente 3 desfavoráveis (+1,00)', () => {
-  assert.deepEqual(observationScores(DEFAULT_RULES), [100]);
+test('com a régua atual, OBSERVAÇÃO só ocorre com exatamente 2 erros (-0,50)', () => {
+  assert.deepEqual(observationScores(DEFAULT_RULES), [-50]);
 });
 
 test('validação de regras', () => {

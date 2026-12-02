@@ -37,7 +37,7 @@ export async function render(ctx) {
     return h('div', { class: 'card center' },
       h('div', { html: pixelSvg(j.finalVerdict), style: { width: '64px', margin: '0 auto 10px' } }),
       h('div', { class: 'muted small' }, 'Veredito de hoje'),
-      h('div', { class: `status-title`, style: { color: j.finalVerdict === 'LIBERADOS' ? 'var(--green)' : 'var(--red)', fontSize: '18px', margin: '6px 0' } }, verdictLabel(j.finalVerdict)),
+      h('div', { class: `status-title`, style: { color: { LIBERADOS: 'var(--green)', CAOS_DOMESTICO: 'var(--orange)' }[j.finalVerdict] || 'var(--red)', fontSize: '18px', margin: '6px 0' } }, verdictLabel(j.finalVerdict)),
       j.phrase ? h('p', null, `“${j.phrase.text}”`) : null,
       h('button', { class: 'btn block', onclick: () => ctx.navigate(`/resultado/${j.id}`) }, 'Ver resultado'),
       h('p', { class: 'muted small', style: { marginTop: '10px', marginBottom: 0 } }, 'Novo julgamento disponível à meia-noite.'));

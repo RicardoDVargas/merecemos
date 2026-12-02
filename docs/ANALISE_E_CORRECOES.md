@@ -103,3 +103,23 @@ Duas rodadas de code review encontraram e corrigiram:
 | Avisos ficavam presos na tela ao trocar de página | Somem ao navegar |
 
 Visual: fonte arcade reservada ao logo e ao veredito; sem linhas de varredura; brilhos neon só nos detalhes; botões e cartões planos; textos sem CAIXA ALTA.
+
+## 7. v1.3 — régua mais rígida, CAOS DOMÉSTICO e variedade (decisão do casal)
+**Motivo:** no uso real, 2 erros em 7 liberavam o casal e as perguntas giravam em torno dos mesmos assuntos.
+
+**Régua da 1ª rodada** (erro = resposta que pesa contra):
+
+| Erros | Pontuação | Resultado |
+|---|---|---|
+| 0–1 | −3,50 / −2,00 | LIBERADOS |
+| 2 | −0,50 | OBSERVAÇÃO → 2ª rodada (tudo favorável absolve; qualquer erro condena) |
+| 3–4 | +1,00 / +2,50 | NÃO MERECEM |
+| 5+ | pontos desfavoráveis ≥ 5 | **CAOS DOMÉSTICO** (4º veredito, conta como condenação) |
+
+Valores: `releaseMax −1,00`, `condemnMin +1,00`, 2ª rodada `releaseMax −1,00`, `chaosMin 5`. Pontos por resposta (−0,50/+1 e −0,25/+1) não mudaram.
+Aparelhos já instalados recebem a régua nova automaticamente para julgamentos que ainda não começaram; regras personalizadas e mudanças agendadas são preservadas. Dias de Caos da v1.2 foram convertidos para o novo veredito.
+
+**Variedade:** banco da 1ª rodada passou de 51 para 82 perguntas, com tipos novos (frequência, contexto, gasto, planejamento, hábito, convivência).
+Cada rodada agora tem: ≥5 categorias (≤2 por categoria), 1 pergunta por assunto, ≥4 tipos (≤2 por tipo), 1 a 3 perguntas “positivas”, ≤2 sobre ontem e nenhuma repetição dos últimos 3 julgamentos.
+Simulação de 60 dias: média de 7 categorias e 5,6 tipos por rodada.
+Pares de perguntas que mediam a mesma coisa (ex.: “adoçou o café?” × “ficou só no café sem açúcar?”) receberam chaves de ocorrência comuns para nunca contarem como dois erros.

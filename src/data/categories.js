@@ -31,10 +31,11 @@ export const VERDICTS = {
   LIBERADOS: { label: 'LIBERADOS' },
   OBSERVACAO: { label: 'OBSERVAÇÃO' },
   NAO_MERECEM: { label: 'NÃO MERECEM' },
+  CAOS_DOMESTICO: { label: 'CAOS DOMÉSTICO' },
 };
 
 export const PHRASE_CATEGORIES = {
-  condemnation: { label: 'Condenação', appliesTo: ['NAO_MERECEM'] },
+  condemnation: { label: 'Condenação', appliesTo: ['NAO_MERECEM', 'CAOS_DOMESTICO'] },
   release: { label: 'Liberação', appliesTo: ['LIBERADOS'] },
-  any: { label: 'Qualquer resultado', appliesTo: ['NAO_MERECEM', 'LIBERADOS'] },
+  any: { label: 'Qualquer resultado', appliesTo: ['NAO_MERECEM', 'CAOS_DOMESTICO', 'LIBERADOS'] },
 };

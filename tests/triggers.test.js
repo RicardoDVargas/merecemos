@@ -51,7 +51,7 @@ test('gatilho de reincidência respeita o período', () => {
 });
 
 test('gatilhos não atuam na 2ª rodada', () => {
-  const r = evaluateSecondRound(100, combo.slice(0, 4).map((it) => item(it.question, false)), DEFAULT_RULES);
+  const r = evaluateSecondRound(-50, combo.slice(0, 4).map((it) => item(it.question, false)), DEFAULT_RULES);
   assert.equal(r.triggerIds, undefined);
   assert.equal(r.verdict, 'LIBERADOS');
 });
@@ -62,16 +62,22 @@ const seven = (unfav) => Array.from({ length: 7 }, (_, i) => ({
   answer: (i < unfav) === (i % 2 === 0) ? 'yes' : 'no',
 }));
 
-test('Caos doméstico: 5 respostas desfavoráveis condenam com o selo', () => {
+test('Caos doméstico: 5 respostas desfavoráveis dão o veredito CAOS DOMÉSTICO', () => {
   const r = evaluateFirstRound(seven(5), DEFAULT_RULES, []);
   assert.equal(r.unfavorablePoints, 500);
-  assert.deepEqual(r.triggerIds, ['TRG-CAOS']);
-  assert.equal(r.verdict, 'NAO_MERECEM');
+  assert.equal(r.chaos, true);
+  assert.equal(r.verdict, 'CAOS_DOMESTICO');
+  assert.equal(r.final, true);
 });
 
-test('Caos doméstico: 4 desfavoráveis não acionam (mas a pontuação já condena)', () => {
+test('Caos doméstico prevalece sobre gatilho secreto', () => {
+  const t = [{ id: 'X', conditions: [{ categories: ['cat0'] }] }];
+  assert.equal(evaluateFirstRound(seven(5), DEFAULT_RULES, t).verdict, 'CAOS_DOMESTICO');
+});
+
+test('Caos doméstico: 4 desfavoráveis não acionam (NÃO MERECEM pela pontuação)', () => {
   const r = evaluateFirstRound(seven(4), DEFAULT_RULES, []);
-  assert.deepEqual(r.triggerIds, []);
+  assert.equal(r.chaos, false);
   assert.equal(r.verdict, 'NAO_MERECEM');
 });
 
@@ -81,8 +87,7 @@ test('Caos doméstico usa só os pontos desfavoráveis (acertos não descontam)'
   rules.firstRound.condemnMin = 600; // pontuação líquida de 3 erros (+1,00) não condenaria
   const r = evaluateFirstRound(seven(3), rules, []);
   assert.equal(r.score, 100);
-  assert.deepEqual(r.triggerIds, ['TRG-CAOS']);
-  assert.equal(r.verdict, 'NAO_MERECEM');
+  assert.equal(r.verdict, 'CAOS_DOMESTICO');
 });
 
 test('Caos doméstico é ajustável e validado', async () => {
@@ -101,5 +106,5 @@ test('briga + gatos sozinhos não condenam mais automaticamente', () => {
   ];
   const r = evaluateFirstRound(items, DEFAULT_RULES, TRIGGERS);
   assert.deepEqual(r.triggerIds, []);
-  assert.equal(r.verdict, 'LIBERADOS'); // 2 - 2,5 = -0,50
+  assert.equal(r.verdict, 'OBSERVACAO'); // 2 erros = -0,50 -> 2ª rodada decide
 });

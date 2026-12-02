@@ -37,7 +37,7 @@ test('OBSERVAÇÃO libera a 2ª rodada, que pode absolver; depois tudo bloqueado
     const app = await makeApp('2026-12-02T10:00:00', { seed, triggers: [] });
     const j = await app.judgments.startToday();
     let k = 0;
-    await answerAll(app.judgments, j, 1, () => k++ >= 3);
+    await answerAll(app.judgments, j, 1, () => k++ >= 2);
     const obs = await app.judgments.finalizeRound1(j.id);
     assert.equal(obs.status, 'observation');
     assert.equal(obs.firstRoundVerdict, 'OBSERVACAO');
@@ -58,7 +58,7 @@ test('2ª rodada condena com qualquer desfavorável', async () => {
   const app = await makeApp('2026-12-02T10:00:00', { triggers: [] });
   const j = await app.judgments.startToday();
   let k = 0;
-  await answerAll(app.judgments, j, 1, () => k++ >= 3);
+  await answerAll(app.judgments, j, 1, () => k++ >= 2);
   const obs = await app.judgments.finalizeRound1(j.id);
   let m = 0;
   await answerAll(app.judgments, obs, 2, () => m++ > 0);
@@ -71,7 +71,7 @@ test('2ª rodada não é liberada fora de OBSERVAÇÃO', async () => {
   const j = await app.judgments.startToday();
   await answerAll(app.judgments, j, 1, () => false);
   const done = await app.judgments.finalizeRound1(j.id);
-  assert.equal(done.finalVerdict, 'NAO_MERECEM');
+  assert.equal(done.finalVerdict, 'CAOS_DOMESTICO');
   assert.equal(done.rounds.length, 1);
   await assert.rejects(app.judgments.finalizeRound2(j.id), ImmutableJudgmentError);
 });
@@ -155,7 +155,7 @@ test('frases: personalizadas entram na seleção e respeitam a categoria', async
   const j = await app.judgments.startToday();
   await answerAll(app.judgments, j, 1, () => false);
   const done = await app.judgments.finalizeRound1(j.id);
-  assert.equal(done.finalVerdict, 'NAO_MERECEM');
+  assert.equal(done.finalVerdict, 'CAOS_DOMESTICO');
   assert.equal(done.phrase, null); // frase de liberação não aparece em condenação
 });
 
@@ -176,7 +176,7 @@ test('frases de OBSERVAÇÃO não se repetem em dias seguidos', async () => {
     app.clock.set(`2026-12-0${d}T10:00:00`);
     const j = await app.judgments.startToday();
     let k = 0;
-    await answerAll(app.judgments, j, 1, () => k++ >= 3);
+    await answerAll(app.judgments, j, 1, () => k++ >= 2);
     seen.push((await app.judgments.finalizeRound1(j.id)).observationPhrase.id);
   }
   assert.equal(new Set(seen).size, 3, seen.join());
@@ -203,7 +203,7 @@ test('veredito final após OBSERVAÇÃO continua alternando sistema/casal', asyn
     app.clock.set(`2026-12-0${d}T10:00:00`);
     const j = await app.judgments.startToday();
     let k = 0;
-    await answerAll(app.judgments, j, 1, () => k++ >= 3);
+    await answerAll(app.judgments, j, 1, () => k++ >= 2);
     const obs = await app.judgments.finalizeRound1(j.id);
     await answerAll(app.judgments, obs, 2, () => true);
     sources.push((await app.judgments.finalizeRound2(j.id)).phrase.source);
@@ -219,6 +219,79 @@ test('regras antigas gravadas sem o parâmetro do Caos recebem o padrão', async
   const j = await app.judgments.startToday();
   await answerAll(app.judgments, j, 1, () => false);
   const done = await app.judgments.finalizeRound1(j.id);
-  assert.ok(done.triggerIds.includes('TRG-CAOS'));
-  assert.ok(done.triggerNames.includes('Caos doméstico'));
+  assert.equal(done.finalVerdict, 'CAOS_DOMESTICO');
+});
+
+
+test('aparelho com regras antigas recebe a régua nova automaticamente (só para julgamentos novos)', async () => {
+  const app = await makeApp('2026-12-02T10:00:00');
+  // simula instalação antiga: v1 sem revisão, com a régua antiga
+  const v1 = await app.db.get('rules_versions', 1);
+  delete v1.revision;
+  v1.firstRound = { ...v1.firstRound, releaseMax: 0, condemnMin: 200 };
+  v1.secondRound = { ...v1.secondRound, releaseMax: 0 };
+  await app.db.put('rules_versions', v1);
+  const old = await app.judgments.startToday(); // começou antes da atualização
+  await app.settings.init(); // app atualizado abre
+  await app.settings.init(); // idempotente
+  const versions = await app.db.getAll('rules_versions');
+  assert.equal(versions.length, 2);
+  assert.equal(versions[1].firstRound.releaseMax, -100);
+  assert.equal(versions[1].effectiveDate, '2026-12-02');
+  assert.equal((await app.judgments.get(old.id)).rulesVersion, 1); // julgamento em andamento mantém a regra antiga
+  app.clock.set('2026-12-03T10:00:00');
+  assert.equal((await app.judgments.startToday()).rulesVersion, 2);
+});
+
+test('atualização da régua preserva regras personalizadas e mudanças agendadas', async () => {
+  const { upgradeRules } = await import('../src/services/settings-service.js');
+  const app = await makeApp('2026-12-02T10:00:00');
+  const v1 = await app.db.get('rules_versions', 1);
+  delete v1.revision;
+  v1.firstRound = { ...v1.firstRound, releaseMax: 0, condemnMin: 200, minCategories: 3, maxPerCategory: 3 };
+  v1.secondRound = { ...v1.secondRound, releaseMax: 0 };
+  await app.db.put('rules_versions', v1);
+  // personalizada pelo casal (vigente) e outra agendada para amanhã
+  await app.db.put('rules_versions', { ...v1, version: 2, effectiveDate: '2026-11-20', firstRound: { ...v1.firstRound, favorable: -75 } });
+  await app.db.put('rules_versions', { ...v1, version: 3, effectiveDate: '2026-12-03', firstRound: { ...v1.firstRound, favorable: -25 } });
+  await app.settings.init();
+  const today = await app.settings.rulesFor('2026-12-02');
+  assert.equal(today.firstRound.favorable, -75, 'personalização mantida');
+  assert.equal(today.firstRound.minCategories, 5, 'variedade aplicada');
+  const tomorrow = await app.settings.rulesFor('2026-12-03');
+  assert.equal(tomorrow.firstRound.favorable, -25, 'agendamento mantido');
+  assert.equal(upgradeRules(v1).firstRound.releaseMax, -100, 'régua antiga padrão vira a nova');
+});
+
+test('dias de Caos da versão anterior viram o veredito CAOS DOMÉSTICO', async () => {
+  const app = await makeApp();
+  const j = await app.judgments.startToday();
+  await answerAll(app.judgments, j, 1, () => false);
+  const done = await app.judgments.finalizeRound1(j.id);
+  await app.db.put('judgments', { ...done, finalVerdict: 'NAO_MERECEM', firstRoundVerdict: 'NAO_MERECEM', triggerIds: ['TRG-CAOS'], triggerNames: ['Caos doméstico'] });
+  await app.settings.init();
+  const after = await app.judgments.get(j.id);
+  assert.equal(after.finalVerdict, 'CAOS_DOMESTICO');
+  assert.deepEqual(after.triggerIds, []);
+});
+
+test('nenhuma pergunta complementar repete uma ocorrência já perguntada na 1ª rodada', async () => {
+  const { selectFirstRound } = await import('../src/domain/questions/question-selector.js');
+  const { selectSecondRound } = await import('../src/domain/questions/second-round-selector.js');
+  const { occurrenceKeys } = await import('../src/domain/questions/redundancy.js');
+  const { DEFAULT_BANK } = await import('../src/services/judgment-service.js');
+  const { DEFAULT_RULES } = await import('../src/domain/rules/rules.js');
+  const { seeded } = await import('./helpers.js');
+  const rng = seeded(77);
+  for (let i = 0; i < 400; i++) {
+    const r1 = selectFirstRound({ bank: DEFAULT_BANK, judgmentDate: '2026-12-02', previous: null, rules: DEFAULT_RULES, rng });
+    const items = r1.map((q) => ({ question: q, isFavorable: rng() > 0.4 }));
+    const r2 = selectSecondRound({ bank: DEFAULT_BANK, judgmentDate: '2026-12-02', firstRoundItems: items, firstScore: -50, rules: DEFAULT_RULES, rng });
+    const asked = new Set(r1.flatMap((q) => occurrenceKeys(q, '2026-12-02')));
+    const texts = new Set(r1.map((q) => q.text));
+    for (const q of r2) {
+      assert.ok(occurrenceKeys(q, '2026-12-02').every((k) => !asked.has(k)), q.id);
+      assert.ok(!texts.has(q.text), `texto repetido: ${q.text}`);
+    }
+  }
 });

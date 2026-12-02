@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { selectFirstRound, BankConfigError, MAX_YESTERDAY_QUESTIONS } from '../src/domain/questions/question-selector.js';
+import { selectFirstRound, BankConfigError, MAX_YESTERDAY_QUESTIONS, MAX_PER_KIND, MIN_KINDS, MAX_POSITIVE, MIN_POSITIVE } from '../src/domain/questions/question-selector.js';
 import { selectSecondRound, secondRoundSize } from '../src/domain/questions/second-round-selector.js';
 import { occurrenceKeys } from '../src/domain/questions/redundancy.js';
 import { FIRST_ROUND_QUESTIONS } from '../src/data/questions/first-round.js';
@@ -17,8 +17,15 @@ function check(qs, date) {
   assert.equal(new Set(qs.map((q) => q.id)).size, 7, 'sem duplicadas');
   const cats = {};
   qs.forEach((q) => { cats[q.category] = (cats[q.category] || 0) + 1; });
-  assert.ok(Object.keys(cats).length >= 3, 'mínimo de 3 categorias');
-  assert.ok(Math.max(...Object.values(cats)) <= 3, 'máximo de 3 por categoria');
+  assert.ok(Object.keys(cats).length >= 5, 'mínimo de 5 categorias');
+  assert.ok(Math.max(...Object.values(cats)) <= 2, 'máximo de 2 por categoria');
+  assert.equal(new Set(qs.map((q) => q.topic)).size, 7, 'um assunto por pergunta');
+  const kinds = {};
+  qs.forEach((q) => { kinds[q.kind] = (kinds[q.kind] || 0) + 1; });
+  assert.ok(Object.keys(kinds).length >= MIN_KINDS, 'tipos variados');
+  assert.ok(Math.max(...Object.values(kinds)) <= MAX_PER_KIND, 'no máximo 2 do mesmo tipo');
+  const pos = qs.filter((q) => q.polarity === 'positive').length;
+  assert.ok(pos >= MIN_POSITIVE && pos <= MAX_POSITIVE, `positivas: ${pos}`);
   const keys = qs.flatMap((q) => occurrenceKeys(q, date));
   assert.equal(new Set(keys).size, keys.length, 'sem redundância de ocorrência');
   assert.ok(qs.every((q) => q.period === 'today' || q.period === 'yesterday'));
@@ -32,6 +39,7 @@ test('banco: ids únicos, campos obrigatórios, linguagem "O casal"', () => {
     assert.ok(q.text.endsWith('?'), q.id);
     assert.ok(q.category && q.round && Array.isArray(q.occurrences), q.id);
   }
+  for (const q of FIRST_ROUND_QUESTIONS) assert.ok(q.kind && q.topic, `${q.id} sem tipo/assunto`);
   for (const q of FIRST_ROUND_QUESTIONS) assert.match(q.text, /^O casal /, q.id);
 });
 
@@ -69,26 +77,59 @@ test('menos de 3 categorias elegíveis: aceita o que houver, sem falhar', () => 
   assert.equal(qs.length, 7);
 });
 
-test('tamanho da 2ª rodada sempre permite absolvição com as regras aprovadas', () => {
+test('tamanho da 2ª rodada sempre permite absolvição com a régua atual', () => {
   const rng = seeded(5);
   const sizes = new Set();
   for (let i = 0; i < 200; i++) {
-    const n = secondRoundSize(100, DEFAULT_RULES, rng);
+    const n = secondRoundSize(-50, DEFAULT_RULES, rng);
     sizes.add(n);
-    assert.ok(n >= 4 && n <= 5, `n=${n}`);
+    const allGood = Array.from({ length: n }, (_, k) => ({ question: { id: `x${k}`, polarity: 'negative' }, answer: 'no' }));
+    assert.equal(evaluateSecondRound(-50, allGood, DEFAULT_RULES).verdict, 'LIBERADOS', `n=${n}`);
   }
-  assert.deepEqual([...sizes].sort(), [4, 5]);
-  // Prova da falha corrigida: com 3 perguntas, nem respondendo tudo favorável há absolvição.
-  const three = Array.from({ length: 3 }, (_, i) => ({ question: { id: `x${i}`, polarity: 'negative' }, answer: 'no' }));
-  assert.equal(evaluateSecondRound(100, three, DEFAULT_RULES).verdict, 'NAO_MERECEM');
+  assert.deepEqual([...sizes].sort(), [3, 4, 5]);
+  // A correção da v1.0 continua valendo para regras em que 3 perguntas não bastam:
+  assert.equal(secondRoundSize(100, { secondRound: { ...DEFAULT_RULES.secondRound, releaseMax: 0 } }, () => 0), 4);
+});
+
+test('sem repetir perguntas dos últimos 3 julgamentos', () => {
+  const rng = seeded(21);
+  for (let i = 0; i < 200; i++) {
+    const days = ['2026-11-29', '2026-11-30', '2026-12-01'];
+    const recent = [];
+    let previous = null;
+    for (const d of days) {
+      const qs = selectFirstRound({ bank, judgmentDate: d, previous, recent, rules: DEFAULT_RULES, rng });
+      recent.push({ localDate: d, questionIds: qs.map((q) => q.id) });
+      previous = { localDate: d, questions: qs.map((q) => ({ questionId: q.id, period: q.period, occurrences: q.occurrences })) };
+    }
+    const t = selectFirstRound({ bank, judgmentDate: D, previous, recent, rules: DEFAULT_RULES, rng });
+    check(t, D);
+    const used = new Set(recent.flatMap((r) => r.questionIds));
+    assert.ok(t.every((q) => !used.has(q.id)), 'repetiu pergunta recente');
+  }
+});
+
+test('variedade: em 30 dias seguidos quase todo o banco aparece', () => {
+  const rng = seeded(8);
+  const recent = [];
+  const seen = new Set();
+  let previous = null;
+  for (let d = 1; d <= 30; d++) {
+    const date = `2026-11-${String(d).padStart(2, '0')}`;
+    const qs = selectFirstRound({ bank, judgmentDate: date, previous, recent, rules: DEFAULT_RULES, rng });
+    qs.forEach((q) => seen.add(q.id));
+    recent.push({ localDate: date, questionIds: qs.map((q) => q.id) });
+    previous = { localDate: date, questions: qs.map((q) => ({ questionId: q.id, period: q.period, occurrences: q.occurrences })) };
+  }
+  assert.ok(seen.size >= FIRST_ROUND_QUESTIONS.length * 0.85, `apareceram ${seen.size} de ${FIRST_ROUND_QUESTIONS.length}`);
 });
 
 test('2ª rodada: 3 a 5 perguntas, contextualizadas, sem repetir ocorrências da 1ª', () => {
   const rng = seeded(11);
   for (let i = 0; i < 300; i++) {
     const r1 = selectFirstRound({ bank, judgmentDate: D, previous: null, rules: DEFAULT_RULES, rng });
-    const items = r1.map((q, k) => ({ question: q, isFavorable: k >= 3 }));
-    const r2 = selectSecondRound({ bank, judgmentDate: D, firstRoundItems: items, firstScore: 100, rules: DEFAULT_RULES, rng });
+    const items = r1.map((q, k) => ({ question: q, isFavorable: k >= 2 }));
+    const r2 = selectSecondRound({ bank, judgmentDate: D, firstRoundItems: items, firstScore: -50, rules: DEFAULT_RULES, rng });
     assert.ok(r2.length >= 3 && r2.length <= 5);
     assert.equal(new Set(r2.map((q) => q.id)).size, r2.length);
     const unfavOcc = new Set(items.filter((x) => !x.isFavorable && x.question.period !== 'yesterday').flatMap((x) => x.question.occurrences));
@@ -107,9 +148,10 @@ test('2ª rodada: 3 a 5 perguntas, contextualizadas, sem repetir ocorrências da
 test('2ª rodada não usa contexto de ontem para perguntas sobre hoje', () => {
   const F05 = FIRST_ROUND_QUESTIONS.find((q) => q.id === 'F05'); // batata frita ONTEM
   const others = FIRST_ROUND_QUESTIONS.filter((q) => ['G01', 'C05', 'B05', 'D03', 'I05', 'C03'].includes(q.id));
+  assert.equal(others.length, 6);
   const items = [{ question: F05, isFavorable: false }, ...others.map((q) => ({ question: q, isFavorable: true }))];
   for (let i = 0; i < 50; i++) {
-    const r2 = selectSecondRound({ bank, judgmentDate: D, firstRoundItems: items, firstScore: 100, rules: DEFAULT_RULES, rng: seeded(i) });
+    const r2 = selectSecondRound({ bank, judgmentDate: D, firstRoundItems: items, firstScore: -50, rules: DEFAULT_RULES, rng: seeded(i) });
     assert.ok(r2.every((q) => !q.requires.includes('batata-frita')), r2.map((q) => q.id).join());
   }
 });

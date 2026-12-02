@@ -24,17 +24,17 @@ export const SECOND_ROUND_QUESTIONS = [
   q('S-L06', 'lanches', 'negative', 'disciplina', [], ['lanche-agendado'], 'O casal já combinou outro lanche para os próximos dias?'),
   // Bebidas
   q('S-B01', 'bebidas', 'negative', 'reincidencia', ['refrigerante', 'bebida-acucarada'], [], 'O refrigerante (ou bebida açucarada) virou acompanhamento automático das refeições?'),
-  q('S-B02', 'bebidas', 'negative', 'circunstancia', BEBIDA, [], 'O casal passou de uma lata ou copo dessas bebidas?'),
-  q('S-B03', 'bebidas', 'positive', 'circunstancia', BEBIDA, [], 'A bebida foi em uma ocasião especial e combinada?'),
+  q('S-B02', 'bebidas', 'negative', 'circunstancia', BEBIDA, ['bebida-quantidade'], 'O casal passou de uma lata ou copo dessas bebidas?'),
+  q('S-B03', 'bebidas', 'positive', 'circunstancia', BEBIDA, ['bebida-ocasiao'], 'A bebida foi em uma ocasião especial e combinada?'),
   q('S-B04', 'bebidas', 'positive', 'disciplina', [], ['agua'], 'O casal bebeu água ao longo do dia hoje?'),
   // Frituras
   q('S-F01', 'frituras', 'negative', 'intencao', FRITURA, [], 'A fritura veio de uma decisão por impulso?'),
   q('S-F02', 'frituras', 'positive', 'responsabilidade', FRITURA, [], 'O casal dividiu uma porção pequena em vez de exagerar?'),
-  q('S-F03', 'frituras', 'negative', 'reincidencia', FRITURA, [], 'O casal comeu fritura em mais de uma refeição hoje?'),
+  q('S-F03', 'frituras', 'negative', 'reincidencia', FRITURA, ['fritura-repetida'], 'O casal comeu fritura em mais de uma refeição hoje?'),
   q('S-F04', 'frituras', 'positive', 'responsabilidade', [], ['vegetais'], 'O casal incluiu salada ou legumes em alguma refeição hoje?'),
   // Doces
-  q('S-D01', 'doces', 'positive', 'circunstancia', DOCE, [], 'O doce veio depois de uma refeição, e não no lugar dela?'),
-  q('S-D02', 'doces', 'negative', 'reincidencia', DOCE, [], 'O casal comeu doce mais de uma vez no mesmo dia?'),
+  q('S-D01', 'doces', 'positive', 'circunstancia', DOCE, ['doce-refeicao'], 'O doce veio depois de uma refeição, e não no lugar dela?'),
+  q('S-D02', 'doces', 'negative', 'reincidencia', DOCE, ['doce-repetido'], 'O casal comeu doce mais de uma vez no mesmo dia?'),
   q('S-D03', 'doces', 'negative', 'intencao', DOCE, [], 'O casal saiu para comprar doce de propósito?'),
   q('S-D04', 'doces', 'positive', 'disciplina', [], ['doce-a-vista'], 'O casal evitou deixar doces à vista em casa?'),
   // Industrializados
@@ -45,13 +45,13 @@ export const SECOND_ROUND_QUESTIONS = [
   q('S-P01', 'impulsividade', 'negative', 'responsabilidade', IMPULSO, [], 'O gasto por impulso passou do que o casal consideraria razoável?'),
   q('S-P02', 'impulsividade', 'positive', 'intencao', IMPULSO, [], 'O casal esperou pelo menos 10 minutos antes de decidir a compra?'),
   q('S-P03', 'impulsividade', 'negative', 'reincidencia', IMPULSO, [], 'O casal já tinha prometido não gastar com isso nesta semana?'),
-  q('S-P04', 'impulsividade', 'negative', 'circunstancia', IMPULSO, [], 'A decisão aconteceu com fome, cansaço ou tarde da noite?'),
+  q('S-P04', 'impulsividade', 'negative', 'circunstancia', IMPULSO, ['comer-emocional'], 'A decisão aconteceu com fome, cansaço ou tarde da noite?'),
   // Disciplina
   q('S-G01', 'disciplina', 'positive', 'circunstancia', TREINO, [], 'A falta de exercício teve um motivo real (doença, compromisso ou imprevisto)?'),
   q('S-G02', 'disciplina', 'negative', 'reincidencia', TREINO, [], 'O casal já tinha deixado de treinar em outro dia desta semana?'),
   q('S-G03', 'disciplina', 'positive', 'responsabilidade', TREINO, [], 'O casal já combinou quando vai compensar o treino?'),
   q('S-G04', 'disciplina', 'negative', 'disciplina', [], ['sedentarismo'], 'O casal ficou mais de duas horas seguidas parado no sofá hoje?'),
-  q('S-G05', 'disciplina', 'positive', 'disciplina', [], ['sono'], 'O casal foi dormir em um horário razoável ontem?'),
+  { ...q('S-G05', 'disciplina', 'positive', 'disciplina', [], ['sono'], 'O casal foi dormir em um horário razoável ontem?'), period: 'yesterday' },
   q('S-G06', 'disciplina', 'positive', 'disciplina', [], ['planejamento'], 'O casal já planejou as refeições de amanhã?'),
   // Convivência
   q('S-C01', 'convivencia', 'positive', 'responsabilidade', ['briga'], [], 'A briga foi resolvida antes do fim do dia?'),

@@ -1,5 +1,5 @@
 import { idbRequest as req } from './database/database.js';
-import { DEFAULT_RULES, rulesForDate, validateRules, withDefaults } from '../domain/rules/rules.js';
+import { DEFAULT_RULES, RULES_REVISION, rulesForDate, validateRules, withDefaults } from '../domain/rules/rules.js';
 import { DATA_SCHEMA_VERSION } from '../domain/backup/backup-format.js';
 import { addDays, toLocalDate } from './date/local-date.js';
 
@@ -20,11 +20,30 @@ export class SettingsService {
 
   /** Garante configurações e a versão 1 das regras. */
   async init() {
-    await this.db.tx(['settings', 'rules_versions'], 'readwrite', async (s) => {
+    await this.db.tx(['settings', 'rules_versions', 'judgments'], 'readwrite', async (s) => {
+      await migrateLegacyChaos(s.judgments);
       const cur = await req(s.settings.get(SETTINGS_ID));
       if (!cur) s.settings.put(defaultSettings());
       const v1 = await req(s.rules_versions.get(1));
-      if (!v1) s.rules_versions.put({ ...structuredClone(DEFAULT_RULES), createdAt: this.clock.now().toISOString() });
+      if (!v1) { s.rules_versions.put({ ...structuredClone(DEFAULT_RULES), createdAt: this.clock.now().toISOString() }); return; }
+      // Atualização das regras do SISTEMA (ex.: régua mais rígida): aparelhos com regras antigas
+      // recebem uma nova versão, válida a partir de hoje para julgamentos que ainda não começaram.
+      // Julgamentos já iniciados/concluídos mantêm a versão com que foram feitos.
+      const all = await req(s.rules_versions.getAll());
+      const maxRevision = Math.max(...all.map((v) => v.revision || 1));
+      if (maxRevision < RULES_REVISION) {
+        const today = toLocalDate(this.clock.now());
+        const now = this.clock.now().toISOString();
+        let version = Math.max(...all.map((v) => v.version)) + 1;
+        // Vigente hoje: recebe a régua nova (ou só os ajustes de variedade, se o casal personalizou).
+        s.rules_versions.put({ ...upgradeRules(rulesForDate(all, today)), version: version++, revision: RULES_REVISION,
+          effectiveDate: today, source: `system-revision-${RULES_REVISION}`, createdAt: now });
+        // Mudanças já agendadas para os próximos dias continuam valendo (renumeradas para ficarem por cima).
+        for (const p of all.filter((v) => v.effectiveDate > today).sort((a, b) => a.version - b.version)) {
+          s.rules_versions.delete(p.version);
+          s.rules_versions.put({ ...p, ...upgradeRules(withDefaults(p)), version: version++, revision: RULES_REVISION });
+        }
+      }
     });
   }
 
@@ -67,9 +86,10 @@ export class SettingsService {
       const version = Math.max(0, ...all.map((v) => v.version)) + 1;
       const rec = {
         version,
+        revision: RULES_REVISION,
         effectiveDate: addDays(today, 1),
         firstRound: { ...DEFAULT_RULES.firstRound, ...pick(proposal.firstRound, ['favorable', 'unfavorable', 'releaseMax', 'condemnMin', 'chaosMin']) },
-        secondRound: { ...DEFAULT_RULES.secondRound, ...pick(proposal.secondRound, ['favorable', 'unfavorable']) },
+        secondRound: { ...DEFAULT_RULES.secondRound, ...pick(proposal.secondRound, ['favorable', 'unfavorable', 'releaseMax']) },
         createdAt: this.clock.now().toISOString(),
       };
       // Se a proposta é idêntica às regras de hoje, apenas cancela a pendência.
@@ -92,3 +112,42 @@ export class SettingsService {
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => k in (o || {})).map((k) => [k, o[k]]));
 const sameRules = (a, b) => JSON.stringify(Object.entries(withDefaults(a).firstRound).sort()) === JSON.stringify(Object.entries(withDefaults(b).firstRound).sort())
   && JSON.stringify(Object.entries(withDefaults(a).secondRound).sort()) === JSON.stringify(Object.entries(withDefaults(b).secondRound).sort());
+
+// Régua usada até a revisão 1 (v1.0–v1.2).
+const isOldSystemScale = (r) => r.firstRound.releaseMax === 0 && r.firstRound.condemnMin === 200
+  && (r.secondRound.releaseMax ?? 0) === 0 && r.firstRound.favorable === -50 && r.firstRound.unfavorable === 100
+  && r.secondRound.favorable === -25 && r.secondRound.unfavorable === 100;
+
+/** Atualiza regras para a revisão atual sem atropelar o que o casal personalizou. */
+export function upgradeRules(r) {
+  if (isOldSystemScale(r)) {
+    return {
+      firstRound: { ...DEFAULT_RULES.firstRound, chaosMin: r.firstRound.chaosMin ?? DEFAULT_RULES.firstRound.chaosMin },
+      secondRound: { ...DEFAULT_RULES.secondRound },
+    };
+  }
+  // Personalizadas: mantém pontos e limites; só aplica as regras de variedade do sistema.
+  return {
+    firstRound: { ...r.firstRound, minCategories: DEFAULT_RULES.firstRound.minCategories, maxPerCategory: DEFAULT_RULES.firstRound.maxPerCategory },
+    secondRound: { ...r.secondRound },
+  };
+}
+
+/**
+ * Na v1.2 o Caos doméstico era um gatilho ('TRG-CAOS') com veredito NÃO MERECEM.
+ * Desde a v1.3 é um veredito próprio: converte os registros antigos para as estatísticas baterem.
+ */
+async function migrateLegacyChaos(store) {
+  const all = await req(store.getAll());
+  for (const j of all) {
+    if (!(j.triggerIds || []).includes('TRG-CAOS')) continue;
+    store.put({
+      ...j,
+      firstRoundVerdict: 'CAOS_DOMESTICO',
+      finalVerdict: j.status === 'completed' ? 'CAOS_DOMESTICO' : j.finalVerdict,
+      triggerIds: [],
+      triggerNames: [],
+      migratedFrom: 'TRG-CAOS',
+    });
+  }
+}

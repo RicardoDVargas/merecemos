@@ -10,7 +10,7 @@ export async function playReveal(verdict) {
   let skip = false;
   screen.addEventListener('click', () => { skip = true; });
   document.body.append(screen);
-  try { navigator.vibrate?.(verdict === 'NAO_MERECEM' ? [80, 60, 200] : 40); } catch { /* opcional */ }
+  try { navigator.vibrate?.(verdict === 'CAOS_DOMESTICO' ? [120, 60, 120, 60, 300] : verdict === 'NAO_MERECEM' ? [80, 60, 200] : 40); } catch { /* opcional */ }
   if (!reduce) {
     for (const n of ['3', '2', '1']) {
       if (skip) break;
@@ -22,6 +22,7 @@ export async function playReveal(verdict) {
   fill(screen, 
     h('div', { class: 'final' }, verdictLabel(verdict)),
     verdict === 'NAO_MERECEM' ? h('div', { class: 'over' }, 'GAME OVER') : null,
+    verdict === 'CAOS_DOMESTICO' ? h('div', { class: 'over' }, 'GAME OVER · SEM CONTINUE') : null,
     verdict === 'OBSERVACAO' ? h('div', { class: 'over' }, 'FASE BÔNUS') : null);
   await sleep(skip || reduce ? 600 : 1700);
   screen.remove();

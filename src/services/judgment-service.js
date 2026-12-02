@@ -4,9 +4,9 @@ import { newId } from './ids.js';
 import { addDays, timeZoneName, toIsoWithOffset, toLocalDate, weekdayOf } from './date/local-date.js';
 import { FIRST_ROUND_QUESTIONS, QUESTION_BANK_VERSION } from '../data/questions/first-round.js';
 import { SECOND_ROUND_QUESTIONS } from '../data/questions/second-round.js';
-import { TRIGGERS, CHAOS_TRIGGER } from '../data/questions/triggers.js';
+import { TRIGGERS } from '../data/questions/triggers.js';
 import { SYSTEM_PHRASES } from '../data/phrases/system-phrases.js';
-import { selectFirstRound } from '../domain/questions/question-selector.js';
+import { selectFirstRound, RECENT_DAYS } from '../domain/questions/question-selector.js';
 import { selectSecondRound } from '../domain/questions/second-round-selector.js';
 import { evaluateFirstRound, evaluateSecondRound, OBSERVACAO } from '../domain/judgment/verdict.js';
 import { STATUS, assertCanAnswer, canEditNote, ImmutableJudgmentError } from '../domain/judgment/immutability.js';
@@ -21,10 +21,10 @@ export class DayChangedError extends Error {
 
 const snapshot = (q) => ({
   questionId: q.id, text: q.text, category: q.category, polarity: q.polarity,
-  period: q.period, occurrences: [...(q.occurrences || [])],
+  period: q.period, occurrences: [...(q.occurrences || [])], kind: q.kind || null, topic: q.topic || null,
 });
 // Converte snapshot de volta para o formato usado pelo domínio.
-const asQuestion = (s) => ({ id: s.questionId, text: s.text, category: s.category, polarity: s.polarity, period: s.period, occurrences: s.occurrences });
+const asQuestion = (s) => ({ id: s.questionId, text: s.text, category: s.category, polarity: s.polarity, period: s.period, occurrences: s.occurrences, kind: s.kind, topic: s.topic });
 
 export class JudgmentService {
   #queue = Promise.resolve();
@@ -87,7 +87,11 @@ export class JudgmentService {
     const prevInfo = previous && previous.rounds[0]
       ? { localDate: previous.localDate, questions: previous.rounds[0].questions }
       : null;
-    const questions = selectFirstRound({ bank: this.bank, judgmentDate: today, previous: prevInfo, rules, rng: this.rng });
+    const since = addDays(today, -RECENT_DAYS);
+    const recent = (await this.db.getAll('judgments'))
+      .filter((x) => x.localDate >= since && x.localDate < today)
+      .map((x) => ({ localDate: x.localDate, questionIds: (x.rounds[0]?.questions || []).map((qq) => qq.questionId) }));
+    const questions = selectFirstRound({ bank: this.bank, judgmentDate: today, previous: prevInfo, recent, rules, rng: this.rng });
     const now = this.clock.now();
     const j = {
       id: newId('jdg'),
@@ -210,7 +214,7 @@ export class JudgmentService {
     j.firstRoundScore = res.score;
     j.firstRoundVerdict = res.verdict;
     j.triggerIds = res.triggerIds;
-    j.triggerNames = [...this.triggers, CHAOS_TRIGGER].filter((t) => res.triggerIds.includes(t.id)).map((t) => t.name);
+    j.triggerNames = this.triggers.filter((t) => res.triggerIds.includes(t.id)).map((t) => t.name);
     if (res.verdict === OBSERVACAO) {
       const enriched = items.map((it, i) => ({ ...it, isFavorable: res.details[i].isFavorable }));
       const qs = selectSecondRound({ bank: this.bank, judgmentDate: j.localDate, firstRoundItems: enriched, firstScore: res.score, rules, rng: this.rng });

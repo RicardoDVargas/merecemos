@@ -19,16 +19,23 @@ export function verdictProportion(judgments) {
   const decided = judgments.filter(isDecided);
   const liberados = decided.filter((j) => j.finalVerdict === 'LIBERADOS').length;
   const condenados = decided.filter((j) => j.finalVerdict === 'NAO_MERECEM').length;
+  const caos = decided.filter((j) => j.finalVerdict === 'CAOS_DOMESTICO').length;
   const viaObservacao = decided.filter((j) => j.firstRoundVerdict === 'OBSERVACAO').length;
   const absolvidosNaSegunda = decided.filter((j) => j.firstRoundVerdict === 'OBSERVACAO' && j.finalVerdict === 'LIBERADOS').length;
   const porGatilho = decided.filter((j) => (j.triggerIds || []).length > 0).length;
   const naoConcluidos = judgments.filter((j) => j.status === 'expired').length;
   const total = decided.length;
   return {
-    total, liberados, condenados, viaObservacao, absolvidosNaSegunda, porGatilho, naoConcluidos,
+    total, liberados, condenados, caos, viaObservacao, absolvidosNaSegunda, porGatilho, naoConcluidos,
     pctLiberados: total ? liberados / total : 0,
-    pctCondenados: total ? condenados / total : 0,
+    pctCondenados: total ? (condenados + caos) / total : 0, // NÃO MERECEM + CAOS (toda condenação)
   };
+}
+
+function countVerdict(row, v) {
+  if (v === 'LIBERADOS') row.liberados++;
+  else if (v === 'CAOS_DOMESTICO') row.caos++;
+  else row.condenados++;
 }
 
 export function countTemptations(temptations) {
@@ -57,11 +64,11 @@ export function conversion(temptations) {
 }
 
 export function byWeekday(judgments, temptations) {
-  const rows = Array.from({ length: 7 }, (_, wd) => ({ weekday: wd, julgamentos: 0, liberados: 0, condenados: 0, desire: 0, realized: 0, resisted: 0 }));
+  const rows = Array.from({ length: 7 }, (_, wd) => ({ weekday: wd, julgamentos: 0, liberados: 0, condenados: 0, caos: 0, desire: 0, realized: 0, resisted: 0 }));
   for (const j of judgments.filter(isDecided)) {
     const r = rows[weekdayOf(j.localDate)];
     r.julgamentos++;
-    if (j.finalVerdict === 'LIBERADOS') r.liberados++; else r.condenados++;
+    countVerdict(r, j.finalVerdict);
   }
   for (const t of temptations) rows[weekdayOf(t.localDate)][t.type]++;
   return rows;
@@ -94,11 +101,8 @@ export function judgmentCategories(judgments) {
 export function evolution(judgments, temptations, granularity = 'week') {
   const keyOf = granularity === 'month' ? monthKey : startOfWeek;
   const map = {};
-  const row = (k) => (map[k] ??= { key: k, liberados: 0, condenados: 0, desire: 0, realized: 0, resisted: 0 });
-  for (const j of judgments.filter(isDecided)) {
-    const r = row(keyOf(j.localDate));
-    if (j.finalVerdict === 'LIBERADOS') r.liberados++; else r.condenados++;
-  }
+  const row = (k) => (map[k] ??= { key: k, liberados: 0, condenados: 0, caos: 0, desire: 0, realized: 0, resisted: 0 });
+  for (const j of judgments.filter(isDecided)) countVerdict(row(keyOf(j.localDate)), j.finalVerdict);
   for (const t of temptations) row(keyOf(t.localDate))[t.type]++;
   return Object.values(map).sort((a, b) => a.key.localeCompare(b.key));
 }

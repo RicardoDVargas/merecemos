@@ -39,6 +39,15 @@ export const SYSTEM_PHRASES = [
   p('SL14', 'LIBERADOS', 'Hoje o casal jogou limpo. Amanhã tem revanche.'),
   p('SL15', 'LIBERADOS', 'Aprovados. Sem aplausos, mas aprovados.'),
 
+  p('SX01', 'CAOS_DOMESTICO', 'Caos doméstico confirmado. Nem os gatos querem se envolver.'),
+  p('SX02', 'CAOS_DOMESTICO', 'Isso não foi um dia. Foi um desastre com cardápio.'),
+  p('SX03', 'CAOS_DOMESTICO', 'Alarme disparado. Todas as regras foram quebradas ao mesmo tempo.'),
+  p('SX04', 'CAOS_DOMESTICO', 'O tribunal pediu reforços. O caso saiu do controle.'),
+  p('SX05', 'CAOS_DOMESTICO', 'Erros demais para um dia só. Amanhã é dia de reconstrução.'),
+  p('SX06', 'CAOS_DOMESTICO', 'Game over com bônus de vergonha.'),
+  p('SX07', 'CAOS_DOMESTICO', 'Até a geladeira pediu para mudar de casa.'),
+  p('SX08', 'CAOS_DOMESTICO', 'Caos total. O júri nem precisou deliberar.'),
+
   p('SO01', 'OBSERVACAO', 'Hmm. O tribunal precisa de mais provas.'),
   p('SO02', 'OBSERVACAO', 'Situação suspeita. Prossigam para o interrogatório.'),
   p('SO03', 'OBSERVACAO', 'Nem santos, nem culpados. Ainda.'),

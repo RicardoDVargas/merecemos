@@ -23,7 +23,7 @@ PWA (service-worker.js, manifest)      instalação e funcionamento offline
 | `domain/judgment/verdict.js` | Faixas da 1ª rodada, gatilhos, resultado final da 2ª |
 | `domain/judgment/triggers.js` | Gatilhos: cada condição exige uma resposta desfavorável distinta |
 | `domain/judgment/immutability.js` | Status e bloqueios |
-| `domain/questions/question-selector.js` | 7 perguntas: ≥3 categorias, ≤3 por categoria, sem repetir ontem, ≤2 sobre ontem |
+| `domain/questions/question-selector.js` | 7 perguntas: ≥5 categorias, ≤2 por categoria, 1 por assunto, ≥4 tipos (≤2 por tipo), 1–3 positivas, ≤2 sobre ontem, sem repetir os últimos 3 dias |
 | `domain/questions/second-round-selector.js` | 3–5 complementares, contextualizadas, tamanho que permite absolvição |
 | `domain/questions/redundancy.js` | Chaves `ocorrência@data` contra dupla penalização |
 | `domain/phrases/phrase-selector.js` | Frase por resultado, janela anti-repetição, alterna sistema/casal |
@@ -74,7 +74,7 @@ virada do dia com in_progress/observation ────────────�
 ```
 
 ## 5. Testes
-- `npm test` — 78 testes unitários/integração (Node + fake-indexeddb): pontuação, limites, gatilhos, seleção (500 sorteios), fluxo completo, virada do dia, tentações/auditoria, estatísticas, frases, backup/restauração, cache offline.
+- `npm test` — 87 testes unitários/integração (Node + fake-indexeddb): pontuação, limites, gatilhos, seleção (500 sorteios), fluxo completo, virada do dia, tentações/auditoria, estatísticas, frases, backup/restauração, cache offline.
 - `node tests/e2e/smoke.mjs <url> [pasta]` — navegador real (perfil iPhone): todas as telas, backup, restauração, meia-noite, condenação, offline.
 
 ## 6. Plano — situação

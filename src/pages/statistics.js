@@ -37,11 +37,12 @@ export async function render(ctx) {
 
       h('div', { class: 'card' },
         h('h2', null, 'Vereditos'),
-        vp.total ? splitBar([{ label: 'LIBERADOS', value: vp.liberados, color: COLORS.LIBERADOS }, { label: 'NÃO MERECEM', value: vp.condenados, color: COLORS.NAO_MERECEM }]) : h('p', { class: 'muted' }, 'Nenhum julgamento concluído no período.'),
-        legend([['LIBERADOS', COLORS.LIBERADOS], ['NÃO MERECEM', COLORS.NAO_MERECEM]]),
+        vp.total ? splitBar([{ label: 'LIBERADOS', value: vp.liberados, color: COLORS.LIBERADOS }, { label: 'NÃO MERECEM', value: vp.condenados, color: COLORS.NAO_MERECEM }, { label: 'CAOS DOMÉSTICO', value: vp.caos, color: COLORS.CAOS_DOMESTICO }]) : h('p', { class: 'muted' }, 'Nenhum julgamento concluído no período.'),
+        legend([['LIBERADOS', COLORS.LIBERADOS], ['NÃO MERECEM', COLORS.NAO_MERECEM], ['CAOS DOMÉSTICO', COLORS.CAOS_DOMESTICO]]),
         h('div', { class: 'kpis', style: { marginTop: '12px' } },
-          kpi(vp.total, 'julgamentos concluídos'), kpi(vp.liberados, 'LIBERADOS'), kpi(vp.condenados, 'NÃO MERECEM'),
+          kpi(vp.liberados, 'LIBERADOS', 'var(--green)'), kpi(vp.condenados, 'NÃO MERECEM', 'var(--red)'), kpi(vp.caos, 'CAOS DOMÉSTICO', 'var(--orange)'),
           kpi(vp.viaObservacao, 'passaram por OBSERVAÇÃO'), kpi(vp.absolvidosNaSegunda, 'absolvidos na 2ª rodada'), kpi(vp.porGatilho, 'condenações por gatilho')),
+        h('p', { class: 'muted small', style: { margin: '10px 0 0' } }, `${vp.total} julgamento(s) concluído(s) no período.`),
         vp.naoConcluidos ? h('p', { class: 'muted small', style: { marginTop: '10px', marginBottom: 0 } }, `${vp.naoConcluidos} julgamento(s) não concluído(s) antes da meia-noite (sem veredito).`) : null),
 
       calendarCard(ctx, allJ, allT, today, draw),
@@ -62,9 +63,9 @@ export async function render(ctx) {
         h('h2', null, 'Por dia da semana'),
         stackedColumns(byWeekday(J, T).slice(1).concat(byWeekday(J, T).slice(0, 1)).map((r) => ({
           label: WEEKDAYS_SHORT[r.weekday],
-          parts: [{ value: r.liberados, color: COLORS.LIBERADOS }, { value: r.condenados, color: COLORS.NAO_MERECEM }],
+          parts: [{ value: r.liberados, color: COLORS.LIBERADOS }, { value: r.condenados, color: COLORS.NAO_MERECEM }, { value: r.caos, color: COLORS.CAOS_DOMESTICO }],
         }))),
-        legend([['LIBERADOS', COLORS.LIBERADOS], ['NÃO MERECEM', COLORS.NAO_MERECEM]]),
+        legend([['LIBERADOS', COLORS.LIBERADOS], ['NÃO MERECEM', COLORS.NAO_MERECEM], ['CAOS', COLORS.CAOS_DOMESTICO]]),
         h('h3', { style: { marginTop: '16px' } }, 'Tentações'),
         stackedColumns(byWeekday(J, T).slice(1).concat(byWeekday(J, T).slice(0, 1)).map((r) => ({
           label: WEEKDAYS_SHORT[r.weekday],
@@ -102,10 +103,10 @@ function evolutionChart(J, T, gran) {
   const label = (k) => (gran === 'month' ? `${MONTHS[Number(k.slice(5, 7)) - 1].slice(0, 3)}/${k.slice(2, 4)}` : `${k.slice(8, 10)}/${k.slice(5, 7)}`);
   return h('div', null,
     h('h3', { style: { marginTop: '12px' } }, 'Vereditos'),
-    stackedColumns(rows.map((r) => ({ label: label(r.key), parts: [{ value: r.liberados, color: COLORS.LIBERADOS }, { value: r.condenados, color: COLORS.NAO_MERECEM }] }))),
+    stackedColumns(rows.map((r) => ({ label: label(r.key), parts: [{ value: r.liberados, color: COLORS.LIBERADOS }, { value: r.condenados, color: COLORS.NAO_MERECEM }, { value: r.caos, color: COLORS.CAOS_DOMESTICO }] }))),
     h('h3', { style: { marginTop: '12px' } }, 'Tentações'),
     stackedColumns(rows.map((r) => ({ label: label(r.key), parts: [{ value: r.desire, color: COLORS.desire }, { value: r.realized, color: COLORS.realized }, { value: r.resisted, color: COLORS.resisted }] }))),
-    legend([['Liberados', COLORS.LIBERADOS], ['Condenados', COLORS.NAO_MERECEM], ['Vontade', COLORS.desire], ['Realização', COLORS.realized], ['Resistência', COLORS.resisted]]),
+    legend([['Liberados', COLORS.LIBERADOS], ['Não merecem', COLORS.NAO_MERECEM], ['Caos', COLORS.CAOS_DOMESTICO], ['Vontade', COLORS.desire], ['Realização', COLORS.realized], ['Resistência', COLORS.resisted]]),
     gran === 'week' ? h('p', { class: 'muted small', style: { margin: '6px 0 0' } }, 'Cada coluna = semana iniciada na segunda-feira indicada.') : null);
 }
 
@@ -140,6 +141,6 @@ function calendarCard(ctx, allJ, allT, today, redraw) {
         d.temptations.desire ? h('i', { style: { background: COLORS.desire } }) : null,
         d.temptations.realized ? h('i', { style: { background: COLORS.realized } }) : null,
         d.temptations.resisted ? h('i', { style: { background: COLORS.resisted } }) : null) : null))),
-    legend([['Liberados', COLORS.LIBERADOS], ['Não merecem', COLORS.NAO_MERECEM], ['Vontade', COLORS.desire], ['Realização', COLORS.realized], ['Resistência', COLORS.resisted]]),
+    legend([['Liberados', COLORS.LIBERADOS], ['Não merecem', COLORS.NAO_MERECEM], ['Caos', COLORS.CAOS_DOMESTICO], ['Vontade', COLORS.desire], ['Realização', COLORS.realized], ['Resistência', COLORS.resisted]]),
     h('p', { class: 'muted small', style: { margin: '6px 0 0' } }, 'Borda tracejada = julgamento não concluído. Dias vazios = sem julgamento.'));
 }
