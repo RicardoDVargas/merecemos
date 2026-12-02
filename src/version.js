@@ -1,2 +1,2 @@
 // Manter igual à constante CACHE_VERSION do service-worker.js
-export const APP_VERSION = '1.4.0';
+export const APP_VERSION = '1.5.0';

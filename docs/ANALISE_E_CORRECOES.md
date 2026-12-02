@@ -131,3 +131,11 @@ Configurações → **Reset e testes**, com confirmação dupla (digitar RESETAR
 
 As duas guardam antes uma cópia local “Antes do reset” (as 5 últimas ficam em Backups), que pode ser restaurada para desfazer.
 Exceção consciente à regra de não excluir tentações pela interface: só o reset geral apaga, e sempre com cópia prévia.
+
+## 9. v1.5 — banco de perguntas reescrito (pedido do casal)
+Perguntas curtas, de casal jovem e fitness, pensadas para o momento em que bate a vontade de pedir lanche.
+- 1ª rodada: 77 perguntas (média de 40 caracteres, antes 51; maior 62, antes 90).
+- Temas novos: treino, passos, cardio, proteína, água, sono, ressaca/rolê, iFood, cupom, açaí, série, celular, tempo juntos, gatos.
+- Perguntas sem sentido ou burocráticas removidas (ex.: “fritou comida em casa?”).
+- 2ª rodada: 36 perguntas no mesmo tom, todas com “O casal” como sujeito.
+- Regras de variedade e de não punir a mesma coisa duas vezes mantidas.

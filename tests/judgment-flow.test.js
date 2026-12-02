@@ -42,7 +42,7 @@ test('OBSERVAÇÃO libera a 2ª rodada, que pode absolver; depois tudo bloqueado
     assert.equal(obs.status, 'observation');
     assert.equal(obs.firstRoundVerdict, 'OBSERVACAO');
     assert.equal(obs.finalVerdict, null);
-    assert.ok(obs.rounds[1].questions.length >= 4 && obs.rounds[1].questions.length <= 5);
+    assert.ok(obs.rounds[1].questions.length >= 3 && obs.rounds[1].questions.length <= 5);
     await assert.rejects(app.judgments.saveDraftAnswer(j.id, 1, j.rounds[0].questions[0].questionId, 'no'), ImmutableJudgmentError);
     await answerAll(app.judgments, obs, 2, () => true);
     const fin = await app.judgments.finalizeRound2(j.id);

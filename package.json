@@ -1,6 +1,6 @@
 {
   "name": "merecemos",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "MERECEMOS? — PWA de julgamento diário de hábitos do casal (offline, sem backend).",
   "type": "module",
