@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MERECEMOS?</title>
+  <meta name="description" content="O árbitro diário do casal. Julgamento, tentações e estatísticas — offline e privado.">
+  <meta name="theme-color" content="#0a0612">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MERECEMOS?">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/press-start-2p.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="src/styles/variables.css">
+  <link rel="stylesheet" href="src/styles/base.css">
+  <link rel="stylesheet" href="src/styles/components.css">
+  <link rel="stylesheet" href="src/styles/pages.css">
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="#/" aria-label="MERECEMOS? — início">MERECEMOS<span>?</span></a>
+    <a class="icon-btn" href="#/config" aria-label="Configurações">⚙️</a>
+  </header>
+  <main id="view" tabindex="-1">
+    <noscript><p>O MERECEMOS? precisa de JavaScript habilitado.</p></noscript>
+  </main>
+  <nav class="bottom-nav" aria-label="Navegação principal">
+    <a href="#/" data-tab="julgamento"><span class="ico">⚖️</span>Julgamento</a>
+    <a href="#/tentacoes" data-tab="tentacoes"><span class="ico">🍩</span>Tentações</a>
+    <a href="#/estatisticas" data-tab="estatisticas"><span class="ico">📊</span>Estatísticas</a>
+  </nav>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
