@@ -1,5 +1,6 @@
 import { scoreRound } from './scoring.js';
 import { evaluateTriggers } from './triggers.js';
+import { CHAOS_TRIGGER } from '../../data/questions/triggers.js';
 
 export const LIBERADOS = 'LIBERADOS';
 export const OBSERVACAO = 'OBSERVACAO';
@@ -25,8 +26,11 @@ export function evaluateFirstRound(items, rules, triggers) {
   const { total, details } = scoreRound(items, f);
   const enriched = items.map((it, i) => ({ ...it, isFavorable: details[i].isFavorable }));
   const triggerIds = evaluateTriggers(enriched, triggers);
+  // Caos doméstico: soma só dos pontos DESFAVORÁVEIS (os "erros"), independente dos acertos.
+  const unfavorablePoints = details.filter((d) => !d.isFavorable).reduce((s, d) => s + d.pointsAwarded, 0);
+  if (f.chaosMin != null && unfavorablePoints >= f.chaosMin) triggerIds.push(CHAOS_TRIGGER.id);
   const verdict = triggerIds.length ? NAO_MERECEM : classifyFirstRound(total, f);
-  return { score: total, details, triggerIds, verdict, final: verdict !== OBSERVACAO };
+  return { score: total, unfavorablePoints, details, triggerIds, verdict, final: verdict !== OBSERVACAO };
 }
 
 /** 2ª rodada: soma à 1ª e aplica o limite final. Não usa gatilhos. */

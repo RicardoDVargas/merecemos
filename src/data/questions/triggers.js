@@ -17,9 +17,8 @@ export const TRIGGERS = [
     name: 'Autossabotagem',
     conditions: [{ categories: ['disciplina'] }, { categories: ['impulsividade'] }, { categories: ['doces', 'industrializados'] }],
   },
-  {
-    id: 'TRG-CAOS',
-    name: 'Caos doméstico',
-    conditions: [{ occurrences: ['briga'], period: 'today' }, { occurrences: ['gatos-negligencia'] }],
-  },
 ];
+
+// "Caos doméstico" não é combinação secreta: é um PARÂMETRO das regras (firstRound.chaosMin).
+// Condena automaticamente quando a soma dos pontos DESFAVORÁVEIS da 1ª rodada atinge o limite.
+export const CHAOS_TRIGGER = { id: 'TRG-CAOS', name: 'Caos doméstico' };

@@ -74,7 +74,7 @@ virada do dia com in_progress/observation ────────────�
 ```
 
 ## 5. Testes
-- `npm test` — 72 testes unitários/integração (Node + fake-indexeddb): pontuação, limites, gatilhos, seleção (500 sorteios), fluxo completo, virada do dia, tentações/auditoria, estatísticas, frases, backup/restauração, cache offline.
+- `npm test` — 78 testes unitários/integração (Node + fake-indexeddb): pontuação, limites, gatilhos, seleção (500 sorteios), fluxo completo, virada do dia, tentações/auditoria, estatísticas, frases, backup/restauração, cache offline.
 - `node tests/e2e/smoke.mjs <url> [pasta]` — navegador real (perfil iPhone): todas as telas, backup, restauração, meia-noite, condenação, offline.
 
 ## 6. Plano — situação

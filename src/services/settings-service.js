@@ -1,5 +1,5 @@
 import { idbRequest as req } from './database/database.js';
-import { DEFAULT_RULES, rulesForDate, validateRules } from '../domain/rules/rules.js';
+import { DEFAULT_RULES, rulesForDate, validateRules, withDefaults } from '../domain/rules/rules.js';
 import { DATA_SCHEMA_VERSION } from '../domain/backup/backup-format.js';
 import { addDays, toLocalDate } from './date/local-date.js';
 
@@ -49,7 +49,7 @@ export class SettingsService {
     const versions = await this.rulesVersions();
     const active = rulesForDate(versions, today);
     const pending = versions.filter((v) => v.effectiveDate > today).sort((a, b) => b.version - a.version)[0] || null;
-    return { active, pending };
+    return { active, pending: pending && withDefaults(pending) };
   }
 
   /**
@@ -68,7 +68,7 @@ export class SettingsService {
       const rec = {
         version,
         effectiveDate: addDays(today, 1),
-        firstRound: { ...DEFAULT_RULES.firstRound, ...pick(proposal.firstRound, ['favorable', 'unfavorable', 'releaseMax', 'condemnMin']) },
+        firstRound: { ...DEFAULT_RULES.firstRound, ...pick(proposal.firstRound, ['favorable', 'unfavorable', 'releaseMax', 'condemnMin', 'chaosMin']) },
         secondRound: { ...DEFAULT_RULES.secondRound, ...pick(proposal.secondRound, ['favorable', 'unfavorable']) },
         createdAt: this.clock.now().toISOString(),
       };
@@ -90,4 +90,5 @@ export class SettingsService {
 }
 
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => k in (o || {})).map((k) => [k, o[k]]));
-const sameRules = (a, b) => JSON.stringify([a.firstRound, a.secondRound]) === JSON.stringify([b.firstRound, b.secondRound]);
+const sameRules = (a, b) => JSON.stringify(Object.entries(withDefaults(a).firstRound).sort()) === JSON.stringify(Object.entries(withDefaults(b).firstRound).sort())
+  && JSON.stringify(Object.entries(withDefaults(a).secondRound).sort()) === JSON.stringify(Object.entries(withDefaults(b).secondRound).sort());

@@ -11,6 +11,7 @@ export const DEFAULT_RULES = Object.freeze({
     unfavorable: 100,    // +1
     releaseMax: 0,       // score <= 0  -> LIBERADOS
     condemnMin: 200,     // score >= 2  -> NÃO MERECEM ; entre os dois -> OBSERVAÇÃO
+    chaosMin: 500,       // Caos doméstico: pontos desfavoráveis >= 5 -> condenação automática
     minCategories: 3,
     maxPerCategory: 3,
   }),
@@ -37,7 +38,16 @@ export function formatPoints(units) {
 export function rulesForDate(versions, localDate) {
   const eligible = (versions || []).filter((v) => v.effectiveDate <= localDate);
   if (!eligible.length) return DEFAULT_RULES;
-  return eligible.reduce((a, b) => (b.version > a.version ? b : a));
+  return withDefaults(eligible.reduce((a, b) => (b.version > a.version ? b : a)));
+}
+
+/** Versões gravadas antes de um parâmetro existir recebem o valor padrão dele. */
+export function withDefaults(r) {
+  return {
+    ...r,
+    firstRound: { ...DEFAULT_RULES.firstRound, ...r.firstRound },
+    secondRound: { ...DEFAULT_RULES.secondRound, ...r.secondRound },
+  };
 }
 
 /**
@@ -51,6 +61,7 @@ export function validateRules(r) {
   const f = r.firstRound;
   const s = r.secondRound;
   const isStep = (u) => Number.isInteger(u) && u % 25 === 0;
+  if (!Number.isInteger(f.chaosMin) || f.chaosMin <= 0 || f.chaosMin % 25 !== 0) errors.push('Caos doméstico: use um valor maior que zero, em múltiplos de 0,25.');
   for (const [name, u] of [['1ª rodada favorável', f.favorable], ['1ª rodada desfavorável', f.unfavorable], ['2ª rodada favorável', s.favorable], ['2ª rodada desfavorável', s.unfavorable], ['limite LIBERADOS', f.releaseMax], ['limite NÃO MERECEM', f.condemnMin]]) {
     if (!isStep(u)) errors.push(`${name}: use múltiplos de 0,25.`);
   }
@@ -64,6 +75,7 @@ export function validateRules(r) {
     if (!reach.length) warnings.push('Com esses valores nenhuma combinação de respostas resulta em OBSERVAÇÃO: a segunda rodada nunca acontecerá.');
     const unabsolvable = reach.filter((sc) => sc + s.maxQuestions * s.favorable > s.releaseMax);
     if (unabsolvable.length) warnings.push('Com esses valores a segunda rodada não consegue absolver em alguns casos de OBSERVAÇÃO.');
+    if (f.chaosMin > f.questionCount * f.unfavorable) warnings.push('Com esse limite o Caos doméstico nunca será acionado.');
   }
   return { errors, warnings };
 }

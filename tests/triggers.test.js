@@ -55,3 +55,51 @@ test('gatilhos não atuam na 2ª rodada', () => {
   assert.equal(r.triggerIds, undefined);
   assert.equal(r.verdict, 'LIBERADOS');
 });
+
+// ---- Caos doméstico (parâmetro: pontos desfavoráveis >= 5 na 1ª rodada)
+const seven = (unfav) => Array.from({ length: 7 }, (_, i) => ({
+  question: { id: `c${i}`, polarity: i % 2 ? 'positive' : 'negative', category: `cat${i}`, period: 'today', occurrences: [`x${i}`] },
+  answer: (i < unfav) === (i % 2 === 0) ? 'yes' : 'no',
+}));
+
+test('Caos doméstico: 5 respostas desfavoráveis condenam com o selo', () => {
+  const r = evaluateFirstRound(seven(5), DEFAULT_RULES, []);
+  assert.equal(r.unfavorablePoints, 500);
+  assert.deepEqual(r.triggerIds, ['TRG-CAOS']);
+  assert.equal(r.verdict, 'NAO_MERECEM');
+});
+
+test('Caos doméstico: 4 desfavoráveis não acionam (mas a pontuação já condena)', () => {
+  const r = evaluateFirstRound(seven(4), DEFAULT_RULES, []);
+  assert.deepEqual(r.triggerIds, []);
+  assert.equal(r.verdict, 'NAO_MERECEM');
+});
+
+test('Caos doméstico usa só os pontos desfavoráveis (acertos não descontam)', () => {
+  const rules = structuredClone(DEFAULT_RULES);
+  rules.firstRound.chaosMin = 300;
+  rules.firstRound.condemnMin = 600; // pontuação líquida de 3 erros (+1,00) não condenaria
+  const r = evaluateFirstRound(seven(3), rules, []);
+  assert.equal(r.score, 100);
+  assert.deepEqual(r.triggerIds, ['TRG-CAOS']);
+  assert.equal(r.verdict, 'NAO_MERECEM');
+});
+
+test('Caos doméstico é ajustável e validado', async () => {
+  const { validateRules } = await import('../src/domain/rules/rules.js');
+  const bad = structuredClone(DEFAULT_RULES); bad.firstRound.chaosMin = 0;
+  assert.ok(validateRules(bad).errors.length);
+  const never = structuredClone(DEFAULT_RULES); never.firstRound.chaosMin = 900;
+  assert.ok(validateRules(never).warnings.some((w) => /Caos/.test(w)));
+});
+
+test('briga + gatos sozinhos não condenam mais automaticamente', () => {
+  const items = [
+    { question: { id: 'C01', polarity: 'negative', category: 'convivencia', period: 'today', occurrences: ['briga'] }, answer: 'yes' },
+    { question: { id: 'C02', polarity: 'negative', category: 'convivencia', period: 'today', occurrences: ['gatos-negligencia'] }, answer: 'yes' },
+    ...Array.from({ length: 5 }, (_, i) => ({ question: { id: `n${i}`, polarity: 'negative', category: 'doces', period: 'today', occurrences: [`z${i}`] }, answer: 'no' })),
+  ];
+  const r = evaluateFirstRound(items, DEFAULT_RULES, TRIGGERS);
+  assert.deepEqual(r.triggerIds, []);
+  assert.equal(r.verdict, 'LIBERADOS'); // 2 - 2,5 = -0,50
+});

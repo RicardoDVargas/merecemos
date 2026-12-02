@@ -79,6 +79,7 @@ export async function renderRulesInfo(ctx) {
         h('li', null, `A partir de ${formatPoints(f.condemnMin)}: NÃO MERECEM.`)),
       h('h3', null, '3. Gatilhos especiais'),
       h('p', null, 'Certas combinações de respostas na primeira rodada condenam automaticamente e encerram o julgamento. Elas só punem, nunca absolvem. Quais são? Segredo do tribunal.'),
+      h('p', null, h('b', null, 'Caos doméstico: '), `se as respostas desfavoráveis da primeira rodada somarem ${formatPoints(f.chaosMin).replace('+', '')} pontos ou mais, a condenação é automática — erros demais em um só dia.`),
       h('h3', null, '4. Segunda rodada (só em OBSERVAÇÃO)'),
       h('p', null, `Algumas perguntas complementares (entre ${s.minQuestions} e ${s.maxQuestions}) sobre intenção, circunstância, disciplina, reincidência e responsabilidade. Favorável vale ${formatPoints(s.favorable)}; desfavorável, ${formatPoints(s.unfavorable)}. Somando com a primeira rodada: total até ${formatPoints(s.releaseMax)} libera; acima disso, condena. Sem gatilhos aqui.`),
       h('h3', null, '5. Bloqueio'),
@@ -97,6 +98,7 @@ export async function renderRulesEdit(ctx) {
     ['firstRound', 'unfavorable', '1ª rodada · resposta desfavorável'],
     ['firstRound', 'releaseMax', 'LIBERADOS até (inclusive)'],
     ['firstRound', 'condemnMin', 'NÃO MERECEM a partir de'],
+    ['firstRound', 'chaosMin', 'Caos doméstico: pontos desfavoráveis a partir de'],
     ['secondRound', 'favorable', '2ª rodada · resposta favorável'],
     ['secondRound', 'unfavorable', '2ª rodada · resposta desfavorável'],
   ];

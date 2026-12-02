@@ -210,3 +210,15 @@ test('veredito final após OBSERVAÇÃO continua alternando sistema/casal', asyn
   }
   assert.ok(sources.includes('system') && sources.includes('custom'), sources.join());
 });
+
+test('regras antigas gravadas sem o parâmetro do Caos recebem o padrão', async () => {
+  const app = await makeApp();
+  const v1 = await app.db.get('rules_versions', 1);
+  delete v1.firstRound.chaosMin;
+  await app.db.put('rules_versions', v1);
+  const j = await app.judgments.startToday();
+  await answerAll(app.judgments, j, 1, () => false);
+  const done = await app.judgments.finalizeRound1(j.id);
+  assert.ok(done.triggerIds.includes('TRG-CAOS'));
+  assert.ok(done.triggerNames.includes('Caos doméstico'));
+});

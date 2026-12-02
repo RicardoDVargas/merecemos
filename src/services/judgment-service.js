@@ -4,14 +4,14 @@ import { newId } from './ids.js';
 import { addDays, timeZoneName, toIsoWithOffset, toLocalDate, weekdayOf } from './date/local-date.js';
 import { FIRST_ROUND_QUESTIONS, QUESTION_BANK_VERSION } from '../data/questions/first-round.js';
 import { SECOND_ROUND_QUESTIONS } from '../data/questions/second-round.js';
-import { TRIGGERS } from '../data/questions/triggers.js';
+import { TRIGGERS, CHAOS_TRIGGER } from '../data/questions/triggers.js';
 import { SYSTEM_PHRASES } from '../data/phrases/system-phrases.js';
 import { selectFirstRound } from '../domain/questions/question-selector.js';
 import { selectSecondRound } from '../domain/questions/second-round-selector.js';
 import { evaluateFirstRound, evaluateSecondRound, OBSERVACAO } from '../domain/judgment/verdict.js';
 import { STATUS, assertCanAnswer, canEditNote, ImmutableJudgmentError } from '../domain/judgment/immutability.js';
 import { selectPhrase } from '../domain/phrases/phrase-selector.js';
-import { rulesForDate } from '../domain/rules/rules.js';
+import { rulesForDate, withDefaults } from '../domain/rules/rules.js';
 
 export const DEFAULT_BANK = [...FIRST_ROUND_QUESTIONS, ...SECOND_ROUND_QUESTIONS];
 
@@ -149,7 +149,8 @@ export class JudgmentService {
 
   async #rules(j) {
     const versions = await this.db.getAll('rules_versions');
-    return versions.find((v) => v.version === j.rulesVersion) || rulesForDate(versions, j.localDate);
+    const v = versions.find((x) => x.version === j.rulesVersion);
+    return v ? withDefaults(v) : rulesForDate(versions, j.localDate);
   }
 
   #items(r) {
@@ -209,7 +210,7 @@ export class JudgmentService {
     j.firstRoundScore = res.score;
     j.firstRoundVerdict = res.verdict;
     j.triggerIds = res.triggerIds;
-    j.triggerNames = this.triggers.filter((t) => res.triggerIds.includes(t.id)).map((t) => t.name);
+    j.triggerNames = [...this.triggers, CHAOS_TRIGGER].filter((t) => res.triggerIds.includes(t.id)).map((t) => t.name);
     if (res.verdict === OBSERVACAO) {
       const enriched = items.map((it, i) => ({ ...it, isFavorable: res.details[i].isFavorable }));
       const qs = selectSecondRound({ bank: this.bank, judgmentDate: j.localDate, firstRoundItems: enriched, firstScore: res.score, rules, rng: this.rng });

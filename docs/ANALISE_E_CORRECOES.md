@@ -60,7 +60,7 @@ O modelo (`in_progress`, `observation`, `completed`) não dizia o que acontece c
 | Associação vontade × realização | Agregada: realizações÷vontades, resistências÷vontades, resistências÷(realizações+resistências) |
 | Janela de repetição de frases | Não repetir as últimas 5 (ou menos, se houver poucas elegíveis); alterna sistema/casal |
 | Banco de perguntas | 51 perguntas na 1ª rodada (8 categorias), 36 complementares |
-| Gatilhos | 4 combinações secretas em `src/data/questions/triggers.js` |
+| Gatilhos | 3 combinações secretas em `src/data/questions/triggers.js` + Caos doméstico como parâmetro público (`chaosMin`) |
 | Frases internas | 16 de condenação, 12 de liberação, 5 de observação |
 | Animações/ilustrações | Contagem 3-2-1, pixel art (caveira, coração, olho), tela “GAME OVER” com tremor; respeita “reduzir movimento” |
 | Retenção de backups locais | 4 automáticos + 5 pré-restauração |
@@ -74,7 +74,7 @@ O modelo (`in_progress`, `observation`, `completed`) não dizia o que acontece c
 ## 4. Decisões que tomei e que o casal pode querer mudar
 
 1. **Fugir da 2ª rodada até a meia-noite** → julgamento fica “NÃO CONCLUÍDO” (sem condenação). Alternativa: condenar automaticamente.
-2. **Gatilho “Caos doméstico”** (briga hoje + descuido com os gatos) condena com apenas 2 respostas — o mais severo dos quatro.
+2. ~~Gatilho “Caos doméstico” por briga + gatos~~ → **decidido pelo casal (v1.2):** virou o parâmetro de regra `chaosMin`. Se os pontos desfavoráveis da 1ª rodada somarem 5 ou mais, condenação automática com o selo “Caos doméstico”. Editável em “Alterar regras”; é público (não é combinação secreta).
 3. **Decisão pós-veredito** pode ser escrita/alterada só no mesmo dia.
 4. **Restaurar um backup antigo** pode remover o julgamento de hoje e permitir refazê-lo (limitação aceita: restaurar é operação administrativa com confirmação dupla).
 
