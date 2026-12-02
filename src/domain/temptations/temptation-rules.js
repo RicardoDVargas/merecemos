@@ -4,12 +4,14 @@ import { isValidLocalDate, toLocalDate, weekdayOf } from '../../services/date/lo
 
 export const EDITABLE_FIELDS = ['type', 'category', 'occurredAt'];
 
-export function validateTemptationInput({ type, category, occurredAt }) {
+/** now: instante atual (tolerância de 5 min para relógio/fuso). */
+export function validateTemptationInput({ type, category, occurredAt }, now = new Date()) {
   const errors = [];
   if (!TEMPTATION_TYPES[type]) errors.push('Escolha o tipo de ocorrência.');
   if (!TEMPTATION_CATEGORIES[category]) errors.push('Escolha a categoria.');
   const d = new Date(occurredAt);
   if (!occurredAt || Number.isNaN(d.getTime())) errors.push('Data e hora inválidas.');
+  else if (d.getTime() > now.getTime() + 5 * 60000) errors.push('A data e hora não podem estar no futuro.');
   return errors;
 }
 

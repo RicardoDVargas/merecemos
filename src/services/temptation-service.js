@@ -10,7 +10,7 @@ export class TemptationService {
   async create({ type, category, occurredAt }) {
     const now = this.clock.now();
     const at = occurredAt || toIsoWithOffset(now);
-    const errors = validateTemptationInput({ type, category, occurredAt: at });
+    const errors = validateTemptationInput({ type, category, occurredAt: at }, now);
     if (errors.length) throw new Error(errors.join(' '));
     const { localDate, weekday } = deriveDateFields(at);
     const judgment = await this.db.getByIndex('judgments', 'localDate', localDate);
@@ -36,7 +36,7 @@ export class TemptationService {
       const cur = await req(s.temptations.get(id));
       if (!cur) throw new Error('Registro não encontrado.');
       const next = { ...cur, ...pick(changes) };
-      const errors = validateTemptationInput(next);
+      const errors = validateTemptationInput(next, now);
       if (errors.length) throw new Error(errors.join(' '));
       const entries = diffForAudit(cur, changes);
       if (!entries.length) return cur;

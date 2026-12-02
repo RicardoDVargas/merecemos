@@ -69,3 +69,10 @@ test('tentações não alteram o julgamento', async () => {
   assert.equal(t.judgmentId, j.id);
   assert.equal(JSON.stringify(await app.judgments.get(j.id)), before);
 });
+
+test('serviço recusa data futura (validação fora da interface)', async () => {
+  const app = await makeApp('2026-12-02T10:00:00');
+  await assert.rejects(app.temptations.create({ type: 'desire', category: 'bebidas', occurredAt: '2026-12-03T10:00:00' }), /futuro/);
+  const t = await app.temptations.create({ type: 'desire', category: 'bebidas' });
+  await assert.rejects(app.temptations.update(t.id, { occurredAt: '2026-12-05T10:00:00' }), /futuro/);
+});
