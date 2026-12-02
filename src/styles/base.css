@@ -32,6 +32,11 @@ p { margin: 0 0 .8em; }
 }
 .app-header .brand { font-family: var(--font-arcade); font-size: 12px; color: var(--text); text-decoration: none; }
 .app-header .brand span { color: var(--red); }
+.header-left { display: flex; align-items: center; min-width: 0; }
+.back-btn { background: none; border: 0; color: var(--text); font-size: 16px; font-weight: 650; padding: 8px 10px 8px 0; min-height: 44px; white-space: nowrap; }
+.back-btn:active { opacity: .6; }
+.page-title { position: absolute; left: 50%; transform: translateX(-50%); font-weight: 700; font-size: 15px; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.app-header .icon-btn.close { font-size: 20px; color: var(--text); }
 .icon-btn { background: none; border: 0; color: var(--muted); font-size: 22px; padding: 6px 8px; min-width: 44px; min-height: 44px; border-radius: 10px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .icon-btn:active { background: var(--panel); }
 main#view { max-width: 640px; margin: 0 auto; padding: 16px 16px calc(var(--nav-h) + var(--safe-bottom) + 24px); }

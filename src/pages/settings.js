@@ -14,7 +14,7 @@ const item = (href, icon, title, sub) => h('li', null, h('a', { class: 'list-ite
 
 export async function render() {
   return h('div', null,
-    h('h2', null, 'Configurações'),
+    
     h('div', { class: 'card', style: { padding: '4px 12px' } }, h('ul', { class: 'list' },
       item('#/config/frases', '💬', 'Frases do casal', 'Adicionar, editar e excluir frases próprias'),
       item('#/config/regras', '📖', 'Regras do julgamento', 'Como o tribunal funciona'),
@@ -50,7 +50,7 @@ export async function renderPhrases(ctx) {
     }
   };
   return h('div', null,
-    h('h2', null, 'Frases do casal'),
+    
     h('p', { class: 'muted small' }, 'As frases do sistema não aparecem aqui. O tribunal mistura as frases do casal com as internas e evita repetições.'),
     h('button', { class: 'btn primary block', onclick: () => edit(null), style: { marginBottom: '14px' } }, '+ Nova frase'),
     list.length ? h('div', { class: 'card', style: { padding: '4px 12px' } }, h('ul', { class: 'list' }, list.map((p) => h('li', null,
@@ -66,7 +66,7 @@ export async function renderRulesInfo(ctx) {
   const f = active.firstRound;
   const s = active.secondRound;
   return h('div', null,
-    h('h2', null, 'Regras do julgamento'),
+    
     pending ? h('div', { class: 'notice' }, `Há uma alteração de regras agendada para ${formatDateBR(pending.effectiveDate)}.`) : null,
     h('div', { class: 'card stack' },
       h('h3', null, '1. Um julgamento por dia'),
@@ -133,7 +133,7 @@ export async function renderRulesEdit(ctx) {
     } catch (e) { ctx.handleError(e); }
   };
   return h('div', null,
-    h('h2', null, 'Alterar regras'),
+    
     h('div', { class: 'notice info' }, 'Mudanças valem a partir de amanhã. Use múltiplos de 0,25 (ex.: -0.5 ou 1.25). O número de perguntas e os limites de categoria são fixos.'),
     pending ? h('div', { class: 'notice' }, `Já existe uma alteração agendada para ${formatDateBR(pending.effectiveDate)}. Salvar substitui essa alteração. `,
       h('button', { class: 'link-btn', onclick: async () => { await ctx.s.settings.cancelPendingRules(); ctx.toast('Alteração cancelada.'); ctx.rerender(); } }, 'Cancelar agendamento')) : null,
@@ -152,7 +152,7 @@ export async function renderAudit(ctx) {
   const [rows, all] = await Promise.all([ctx.s.temptations.auditAll(), ctx.s.temptations.list()]);
   const byId = Object.fromEntries(all.map((t) => [t.id, t]));
   return h('div', null,
-    h('h2', null, 'Auditoria de tentações'),
+    
     h('p', { class: 'muted small' }, 'Toda correção de registro fica guardada aqui: valor anterior, valor novo, data e hora. Não identifica quem fez.'),
     rows.length ? h('div', { class: 'card' }, rows.map((a) => h('div', { class: 'qa' },
       h('div', { class: 'muted small' }, byId[a.temptationId] ? `${tTypeLabel(byId[a.temptationId].type)} · ${tCatLabel(byId[a.temptationId].category)}` : 'Registro'),

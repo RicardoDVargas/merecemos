@@ -52,6 +52,42 @@ route('/config/regras/editar', (c) => settingsPages.renderRulesEdit(c));
 route('/config/backup', (c) => backup.render(c));
 route('/config/sobre', (c) => settingsPages.renderAbout(c));
 
+// Telas principais: sem botão Voltar. As demais voltam para a tela "pai" (o app instalado não tem o voltar do navegador).
+const MAIN = ['/', '/tentacoes', '/estatisticas'];
+let lastMainPath = '/';
+const TITLES = [
+  [/^\/config$/, 'Configurações'], [/^\/config\/frases$/, 'Frases do casal'], [/^\/config\/regras$/, 'Regras'],
+  [/^\/config\/regras\/editar$/, 'Alterar regras'], [/^\/config\/backup$/, 'Backups'], [/^\/config\/sobre$/, 'Sobre'],
+  [/^\/historico$/, 'Histórico'], [/^\/historico\/.+/, 'Julgamento'], [/^\/tentacoes\/auditoria$/, 'Auditoria'],
+  [/^\/julgamento$/, 'Julgamento'], [/^\/resultado\/.+/, 'Resultado'],
+];
+export function parentOf(path) {
+  if (path === '/config/regras/editar') return '/config/regras';
+  if (path.startsWith('/config/')) return '/config';
+  if (path === '/config') return lastMainPath;
+  if (path.startsWith('/historico/')) return '/historico';
+  if (path === '/historico') return '/estatisticas';
+  if (path === '/tentacoes/auditoria') return '/tentacoes';
+  return '/';
+}
+
+function updateHeader(path) {
+  const isMain = MAIN.includes(path);
+  if (isMain) lastMainPath = path;
+  const back = document.getElementById('back-btn');
+  const brand = document.getElementById('brand');
+  const title = document.getElementById('page-title');
+  const gear = document.getElementById('settings-btn');
+  back.hidden = isMain;
+  brand.hidden = !isMain;
+  title.textContent = isMain ? '' : (TITLES.find(([re]) => re.test(path))?.[1] || '');
+  const inConfig = path === '/config' || path.startsWith('/config/');
+  gear.textContent = inConfig ? '✕' : '⚙️';
+  gear.classList.toggle('close', inConfig);
+  gear.setAttribute('aria-label', inConfig ? 'Fechar configurações' : 'Configurações');
+  gear.setAttribute('href', inConfig ? `#${lastMainPath}` : '#/config');
+}
+
 function tabFor(path) {
   if (path.startsWith('/tentacoes')) return 'tentacoes';
   if (path.startsWith('/estatisticas') || path.startsWith('/historico')) return 'estatisticas';
@@ -67,6 +103,7 @@ async function renderRoute() {
   document.querySelectorAll('.bottom-nav a').forEach((a) => {
     if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
+  updateHeader(path);
   if (!m) { navigate('/', { replace: true }); return; }
   try {
     const el = await m.loader(ctx, m.params, query());
@@ -149,6 +186,7 @@ async function boot() {
   }, 20000);
 
   window.addEventListener('hashchange', () => { clearStaleToasts(); renderRoute(); });
+  document.getElementById('back-btn').addEventListener('click', () => navigate(parentOf(currentPath())));
   await renderRoute();
   registerServiceWorker();
 }

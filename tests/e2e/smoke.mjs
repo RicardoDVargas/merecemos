@@ -104,6 +104,18 @@ for (const h of ['#/config', '#/config/frases', '#/config/regras', '#/config/reg
   await page.waitForTimeout(200);
   assert(!(await page.locator('text=Algo deu errado').count()), `página ${h}`);
 }
+// Sem o "voltar" do navegador (app instalado): engrenagem abre, ✕ fecha, ‹ Voltar sobe um nível.
+await go('#/estatisticas');
+await page.click('#settings-btn');
+await page.waitForSelector('text=Frases do casal');
+await page.click('a.list-item:has-text("Backups e dados")');
+await page.waitForSelector('#page-title:text-is("Backups")');
+await page.click('#back-btn');
+await page.waitForSelector('#page-title:text-is("Configurações")');
+await page.click('#settings-btn');
+await page.waitForTimeout(300);
+assert(page.url().endsWith('#/estatisticas'), 'fechar configurações volta para a tela anterior: ' + page.url());
+log('navegação: abrir/fechar configurações e voltar');
 await go('#/config/frases');
 await page.click('text=+ Nova frase');
 await page.fill('.dialog textarea', 'Hoje o cardápio é arroz e arrependimento.');

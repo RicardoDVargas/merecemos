@@ -23,8 +23,12 @@
 </head>
 <body>
   <header class="app-header">
-    <a class="brand" href="#/" aria-label="MERECEMOS? — início">MERECEMOS<span>?</span></a>
-    <a class="icon-btn" href="#/config" aria-label="Configurações">⚙️</a>
+    <div class="header-left">
+      <button class="back-btn" id="back-btn" type="button" hidden>‹ Voltar</button>
+      <a class="brand" id="brand" href="#/" aria-label="MERECEMOS? — início">MERECEMOS<span>?</span></a>
+    </div>
+    <span class="page-title" id="page-title"></span>
+    <a class="icon-btn" id="settings-btn" href="#/config" aria-label="Configurações">⚙️</a>
   </header>
   <main id="view" tabindex="-1">
     <noscript><p>O MERECEMOS? precisa de JavaScript habilitado.</p></noscript>

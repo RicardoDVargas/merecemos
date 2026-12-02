@@ -15,7 +15,7 @@ export async function render(ctx) {
     const delBtn = h('button', { class: 'btn danger block', disabled: !selected.size, onclick: deleteSelected }, `Excluir selecionados (${selected.size})`);
     fill(root, 
       h('div', { class: 'spread', style: { marginBottom: '10px' } },
-        h('h2', { style: { margin: 0 } }, 'Histórico'),
+        h('span', { class: 'muted small' }, all.length ? `${all.length} julgamento(s)` : ''),
         all.length ? h('button', { class: 'btn small', onclick: () => { selecting = !selecting; selected.clear(); draw(); } }, selecting ? 'Cancelar' : 'Gerenciar') : null),
       !all.length ? h('div', { class: 'empty' }, h('span', { class: 'big' }, '📜'), 'Nenhum julgamento ainda.') : null,
       h('div', { class: 'card', style: { padding: '4px 12px' } }, h('ul', { class: 'list' }, all.map((j) => {

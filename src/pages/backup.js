@@ -67,7 +67,7 @@ export async function render(ctx) {
   };
 
   return h('div', null,
-    h('h2', null, 'Backups e dados'),
+    
     h('div', { class: 'notice' }, 'Os dados ficam só neste aparelho. Backups automáticos ficam DENTRO do navegador e não protegem contra perda do celular ou limpeza de dados. Exporte com frequência para Arquivos, iCloud, Google Drive ou outro local seguro.'),
     h('div', { class: 'card' },
       h('h3', null, 'Exportar'),
