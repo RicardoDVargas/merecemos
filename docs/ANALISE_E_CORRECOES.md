@@ -139,3 +139,10 @@ Perguntas curtas, de casal jovem e fitness, pensadas para o momento em que bate 
 - Perguntas sem sentido ou burocráticas removidas (ex.: “fritou comida em casa?”).
 - 2ª rodada: 36 perguntas no mesmo tom, todas com “O casal” como sujeito.
 - Regras de variedade e de não punir a mesma coisa duas vezes mantidas.
+
+## 10. v1.6 — menos comida, mais vida do casal (pedido do casal)
+Causa: 6 das 8 categorias eram de comida, então a rodada saía quase toda sobre comida.
+- Novas categorias: **Gatos** (separada de Convivência) e **Rotina e trabalho**; Convivência passa a se chamar **Relação**; Disciplina aparece como **Treino**.
+- Composição de cada rodada: **no máximo 3 de comida** e **1 de cada área da vida** (treino, gatos, rotina e trabalho, relação).
+- Banco da 1ª rodada: 101 perguntas (56 de comida, 45 de vida). 2ª rodada: 44, com complementares de gatos e rotina.
+- Simulação: média de 2,5 perguntas de comida por rodada; todas as perguntas de vida aparecem em 30 dias, e as de comida giram em cerca de 60 dias.

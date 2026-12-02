@@ -6,8 +6,10 @@ import { occurrenceKeys } from '../src/domain/questions/redundancy.js';
 import { FIRST_ROUND_QUESTIONS } from '../src/data/questions/first-round.js';
 import { SECOND_ROUND_QUESTIONS } from '../src/data/questions/second-round.js';
 import { DEFAULT_RULES } from '../src/domain/rules/rules.js';
+import { FOOD_CATEGORIES, LIFE_CATEGORIES } from '../src/data/categories.js';
 import { evaluateSecondRound } from '../src/domain/judgment/verdict.js';
 import { seeded } from './helpers.js';
+import { addDays } from '../src/services/date/local-date.js';
 
 const bank = [...FIRST_ROUND_QUESTIONS, ...SECOND_ROUND_QUESTIONS];
 const D = '2026-12-02';
@@ -24,6 +26,8 @@ function check(qs, date) {
   qs.forEach((q) => { kinds[q.kind] = (kinds[q.kind] || 0) + 1; });
   assert.ok(Object.keys(kinds).length >= MIN_KINDS, 'tipos variados');
   assert.ok(Math.max(...Object.values(kinds)) <= MAX_PER_KIND, 'no máximo 2 do mesmo tipo');
+  assert.ok(qs.filter((q) => FOOD_CATEGORIES.includes(q.category)).length <= 3, 'no máximo 3 de comida');
+  for (const c of LIFE_CATEGORIES) assert.ok(qs.some((q) => q.category === c), `falta a área ${c}`);
   const pos = qs.filter((q) => q.polarity === 'positive').length;
   assert.ok(pos >= MIN_POSITIVE && pos <= MAX_POSITIVE, `positivas: ${pos}`);
   const keys = qs.flatMap((q) => occurrenceKeys(q, date));
@@ -109,19 +113,21 @@ test('sem repetir perguntas dos últimos 3 julgamentos', () => {
   }
 });
 
-test('variedade: em 30 dias seguidos quase todo o banco aparece', () => {
+test('variedade: vida do casal gira em 30 dias e comida em 60', () => {
   const rng = seeded(8);
   const recent = [];
   const seen = new Set();
   let previous = null;
-  for (let d = 1; d <= 30; d++) {
-    const date = `2026-11-${String(d).padStart(2, '0')}`;
+  const cover = (pred) => { const all = FIRST_ROUND_QUESTIONS.filter(pred); return all.filter((q) => seen.has(q.id)).length / all.length; };
+  for (let d = 0; d < 60; d++) {
+    const date = addDays('2026-10-01', d);
     const qs = selectFirstRound({ bank, judgmentDate: date, previous, recent, rules: DEFAULT_RULES, rng });
     qs.forEach((q) => seen.add(q.id));
     recent.push({ localDate: date, questionIds: qs.map((q) => q.id) });
     previous = { localDate: date, questions: qs.map((q) => ({ questionId: q.id, period: q.period, occurrences: q.occurrences })) };
+    if (d === 29) assert.ok(cover((q) => LIFE_CATEGORIES.includes(q.category)) >= 0.9, 'vida em 30 dias');
   }
-  assert.ok(seen.size >= FIRST_ROUND_QUESTIONS.length * 0.85, `apareceram ${seen.size} de ${FIRST_ROUND_QUESTIONS.length}`);
+  assert.ok(cover((q) => FOOD_CATEGORIES.includes(q.category)) >= 0.8, 'comida em 60 dias');
 });
 
 test('2ª rodada: 3 a 5 perguntas, contextualizadas, sem repetir ocorrências da 1ª', () => {

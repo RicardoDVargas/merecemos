@@ -1,6 +1,7 @@
 // Seleção das perguntas da 1ª rodada, com regras de VARIEDADE.
 import { addDays } from '../../services/date/local-date.js';
 import { occurrenceKeys, overlaps } from './redundancy.js';
+import { FOOD_CATEGORIES, LIFE_CATEGORIES } from '../../data/categories.js';
 
 export class BankConfigError extends Error {
   constructor(message) { super(message); this.name = 'BankConfigError'; }
@@ -13,6 +14,10 @@ export const MIN_KINDS = 4;               // pelo menos 4 tipos diferentes
 export const MIN_POSITIVE = 1;            // pelo menos 1 pergunta em que o SIM é bom...
 export const MAX_POSITIVE = 3;            // ...e no máximo 3 (evita rodada "fácil")
 export const RECENT_DAYS = 3;             // não repetir perguntas dos últimos 3 julgamentos
+// Composição (v1.6): a rodada não pode virar "comida, comida, comida".
+export const MAX_FOOD = 3;                // no máximo 3 perguntas de comida
+// ...e 1 pergunta de CADA área da vida (treino, gatos, rotina e trabalho, relação), quando houver.
+const isFood = (q) => FOOD_CATEGORIES.includes(q.category);
 
 export function shuffle(arr, rng = Math.random) {
   const a = arr.slice();
@@ -36,8 +41,11 @@ function tryBuild(pool, judgmentDate, blockedKeys, rules, rng) {
   const perKind = {};
   let yesterdayCount = 0;
   let positives = 0;
+  let foodCount = 0;
+  let foodCap = MAX_FOOD;
   const canAdd = (q) => {
     if (chosen.includes(q)) return false;
+    if (isFood(q) && foodCount >= foodCap) return false;
     if (count(perCat, q.category) >= f.maxPerCategory) return false;
     if (q.kind && count(perKind, q.kind) >= MAX_PER_KIND) return false;
     if (q.topic && topics.has(q.topic)) return false;
@@ -52,11 +60,17 @@ function tryBuild(pool, judgmentDate, blockedKeys, rules, rng) {
     if (q.topic) topics.add(q.topic);
     if (q.period === 'yesterday') yesterdayCount++;
     if (q.polarity === 'positive') positives++;
+    if (isFood(q)) foodCount++;
     occurrenceKeys(q, judgmentDate).forEach((k) => keys.add(k));
   };
   const shuffled = shuffle(pool, rng);
   const categories = shuffle([...new Set(pool.map((q) => q.category))], rng);
   const targetCats = Math.min(f.minCategories, categories.length);
+  // 0) Uma pergunta de cada área da vida do casal.
+  for (const cat of shuffle(LIFE_CATEGORIES, rng)) {
+    const qq = shuffled.find((x) => x.category === cat && canAdd(x));
+    if (qq) add(qq);
+  }
   // 1) Variedade mínima de categorias.
   for (const cat of categories) {
     if (Object.keys(perCat).length >= targetCats) break;
@@ -64,8 +78,10 @@ function tryBuild(pool, judgmentDate, blockedKeys, rules, rng) {
     if (qq) add(qq);
   }
   // 2) Completa preferindo a categoria e o TIPO menos usados até agora.
+  //    Se o banco não tiver perguntas de vida suficientes, o limite de comida é relaxado.
   while (chosen.length < f.questionCount) {
-    const candidates = shuffled.filter(canAdd);
+    let candidates = shuffled.filter(canAdd);
+    if (!candidates.length && foodCap < f.questionCount) { foodCap = f.questionCount; candidates = shuffled.filter(canAdd); }
     if (!candidates.length) break;
     const weight = (x) => count(perCat, x.category) * 2 + (x.kind ? count(perKind, x.kind) : 0);
     const best = Math.min(...candidates.map(weight));

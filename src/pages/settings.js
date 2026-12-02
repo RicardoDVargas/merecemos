@@ -74,6 +74,7 @@ export async function renderRulesInfo(ctx) {
       h('p', null, 'O casal é julgado como unidade, uma vez por dia. Depois de concluído, o julgamento não pode ser refeito. Um novo ciclo começa à meia-noite (horário do aparelho). Se o dia virar com um julgamento aberto, ele é encerrado sem veredito.'),
       h('h3', null, '2. Primeira rodada'),
       h('p', null, `${f.questionCount} perguntas de SIM ou NÃO, todas na mesma tela. Cada pergunta tem um lado bom e um lado ruim: às vezes o SIM pesa contra, às vezes é o NÃO. Resposta favorável vale ${formatPoints(f.favorable)}; desfavorável vale ${formatPoints(f.unfavorable)}. A pontuação fica oculta até finalizar.`),
+      h('p', null, 'Cada rodada mistura até 3 perguntas sobre comida e 4 sobre a vida do casal: treino, gatos, rotina e trabalho, e relação. Perguntas dos últimos 3 dias não se repetem.'),
       h('p', { class: 'muted small' }, '“Erro” é uma resposta que pesa contra o casal. A régua atual:'),
       errorScale(active),
       h('h3', null, '3. Gatilhos especiais'),

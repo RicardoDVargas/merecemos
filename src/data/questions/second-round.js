@@ -12,7 +12,9 @@ const FRITURA = ['batata-frita', 'salgado-frito', 'fritura', 'fritura-repetida',
 const DOCE = ['doce', 'chocolate', 'sobremesa', 'acai-sorvete', 'doce-repetido', 'doce-refeicao'];
 const INDUSTRIAL = ['salgadinho', 'biscoito', 'besteira', 'pronto', 'beliscar', 'besteira-tela'];
 const IMPULSO = ['gasto-impulso', 'compra-fora-plano', 'delivery-com-comida', 'app-delivery', 'app-promo', 'gasto-acima', 'comer-emocional'];
-const TREINO = ['treino', 'treino-planejado', 'sofa', 'cardio', 'passos'];
+const TREINO = ['treino', 'treino-planejado', 'sofa', 'cardio', 'passos', 'sedentario', 'alongamento', 'deslocamento-ativo', 'treino-junto'];
+const GATOS = ['gatos-racao', 'gatos-areia', 'gatos-agua', 'gatos-sozinhos', 'gatos-risco', 'gatos-rotina', 'gatos-atencao', 'gatos-paciencia'];
+const ROTINA = ['procrastinacao', 'atraso', 'acordar', 'trabalho-feito', 'combinado-dia', 'maratona', 'celular-tempo', 'louca', 'tarefa-casa', 'compra-impulso'];
 const NEG = 'negative';
 const POS = 'positive';
 
@@ -58,7 +60,17 @@ export const SECOND_ROUND_QUESTIONS = [
   // Convivência
   q('S-C01', 'convivencia', POS, 'responsabilidade', ['briga'], [], 'O casal já fez as pazes?'),
   q('S-C02', 'convivencia', NEG, 'circunstancia', ['briga'], [], 'O casal brigou por fome ou cansaço?'),
-  q('S-C03', 'convivencia', POS, 'responsabilidade', ['gatos-negligencia'], [], 'O casal já resolveu o que faltou para os gatos?'),
   q('S-C04', 'convivencia', POS, 'responsabilidade', [], ['respeito'], 'O casal se tratou bem hoje, mesmo cansado?'),
-  q('S-C05', 'convivencia', POS, 'responsabilidade', [], ['tarefa-casa'], 'O casal dividiu as tarefas de casa hoje?'),
+  q('S-C05', 'convivencia', POS, 'responsabilidade', [], ['divisao-tarefas'], 'O casal dividiu as tarefas de casa hoje?'),
+  q('S-C06', 'convivencia', POS, 'intencao', ['briga', 'cara-feia', 'ignorar'], [], 'O casal já conversou sobre o que deu errado?'),
+  // Gatos
+  q('S-T01', 'gatos', POS, 'responsabilidade', GATOS, [], 'O casal já resolveu o que faltou para os gatos?'),
+  q('S-T02', 'gatos', NEG, 'reincidencia', GATOS, ['gatos-rotina'], 'O casal também vacilou com os gatos ontem?', 'yesterday'),
+  q('S-T03', 'gatos', NEG, 'circunstancia', GATOS, [], 'O casal vacilou com os gatos por descuido, e não por imprevisto?'),
+  q('S-T04', 'gatos', POS, 'disciplina', [], ['gatos-atencao'], 'O casal deu atenção aos gatos hoje?'),
+  // Rotina e trabalho
+  q('S-R01', 'rotina', POS, 'responsabilidade', ROTINA, [], 'O casal já tem um plano para o que ficou pendente?'),
+  q('S-R02', 'rotina', NEG, 'reincidencia', ROTINA, ['procrastinacao'], 'O casal também enrolou ontem?', 'yesterday'),
+  q('S-R03', 'rotina', NEG, 'circunstancia', ROTINA, [], 'O casal enrolou por preguiça, e não por cansaço real?'),
+  q('S-R04', 'rotina', POS, 'disciplina', [], ['dormir-cedo'], 'O casal vai dormir antes da meia-noite hoje?'),
 ];

@@ -1,14 +1,20 @@
-// Categorias do julgamento (seção 25). Todas com a mesma escala, sem pesos.
+// Categorias do julgamento (seção 25, ampliada na v1.6 a pedido do casal). Mesma escala, sem pesos.
+// area: 'comida' (no máximo 3 por rodada) ou 'vida' (treino, gatos, rotina e relação: 1 de cada por rodada).
 export const JUDGMENT_CATEGORIES = {
-  lanches: { label: 'Lanches', hint: 'hambúrguer, pizza, fast-food, delivery' },
-  bebidas: { label: 'Bebidas', hint: 'refrigerante, energético, açucaradas, alcoólicas' },
-  frituras: { label: 'Frituras', hint: 'batata frita, salgados, alimentos fritos' },
-  doces: { label: 'Doces', hint: 'chocolate, sobremesas, excesso de açúcar' },
-  industrializados: { label: 'Industrializados', hint: 'salgadinhos, biscoitos, ultraprocessados' },
-  impulsividade: { label: 'Impulsividade', hint: 'pedidos e gastos por impulso com comida' },
-  disciplina: { label: 'Disciplina', hint: 'academia, exercícios, atividade física' },
-  convivencia: { label: 'Convivência', hint: 'o dia a dia do casal, inclusive os gatos' },
+  lanches: { label: 'Lanches', area: 'comida', hint: 'hambúrguer, pizza, fast-food, delivery' },
+  bebidas: { label: 'Bebidas', area: 'comida', hint: 'refrigerante, energético, açucaradas, alcoólicas' },
+  frituras: { label: 'Frituras', area: 'comida', hint: 'batata frita, salgados, alimentos fritos' },
+  doces: { label: 'Doces', area: 'comida', hint: 'chocolate, sobremesas, excesso de açúcar' },
+  industrializados: { label: 'Industrializados', area: 'comida', hint: 'salgadinhos, biscoitos, ultraprocessados' },
+  impulsividade: { label: 'Impulsividade', area: 'comida', hint: 'pedidos e gastos por impulso com comida' },
+  disciplina: { label: 'Treino', area: 'vida', hint: 'academia, exercícios, atividade física' },
+  gatos: { label: 'Gatos', area: 'vida', hint: 'cuidado e atenção com os gatos' },
+  rotina: { label: 'Rotina e trabalho', area: 'vida', hint: 'trabalho, faculdade, sono, celular, casa' },
+  convivencia: { label: 'Relação', area: 'vida', hint: 'o casal entre si' },
 };
+
+export const FOOD_CATEGORIES = Object.keys(JUDGMENT_CATEGORIES).filter((k) => JUDGMENT_CATEGORIES[k].area === 'comida');
+export const LIFE_CATEGORIES = Object.keys(JUDGMENT_CATEGORIES).filter((k) => JUDGMENT_CATEGORIES[k].area === 'vida');
 
 // Categorias de tentação (seção 32).
 export const TEMPTATION_CATEGORIES = {

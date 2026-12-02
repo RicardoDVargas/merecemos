@@ -1,7 +1,7 @@
 // Service Worker: cache do "app shell" para funcionar offline.
 // Dados do casal ficam no IndexedDB e NÃO são tocados por atualizações do cache.
 // Ao publicar nova versão: altere CACHE_VERSION (e APP_VERSION em src/version.js).
-const CACHE_VERSION = '1.5.0';
+const CACHE_VERSION = '1.6.0';
 const CACHE = `merecemos-${CACHE_VERSION}`;
 
 const ASSETS = [
