@@ -19,6 +19,9 @@ export const SYSTEM_PHRASES = [
   p('SC14', 'NAO_MERECEM', 'Fim de jogo. A geladeira é o seu continue.'),
   p('SC15', 'NAO_MERECEM', 'O casal está sendo observado. E o que foi visto não agradou.'),
   p('SC16', 'NAO_MERECEM', 'Escolhas têm consequências. Esta é uma delas.'),
+  p('SC17', 'NAO_MERECEM', 'Nem código secreto salvaria o casal hoje.'),
+  p('SC18', 'NAO_MERECEM', 'Recorde batido: o de desculpas esfarrapadas.'),
+  p('SC19', 'NAO_MERECEM', 'O chefão era a geladeira. E ela venceu.'),
 
   p('SL01', 'LIBERADOS', 'Liberados. Mas o sistema continua de olho.'),
   p('SL02', 'LIBERADOS', 'Absolvidos. Não se acostumem.'),
@@ -32,6 +35,9 @@ export const SYSTEM_PHRASES = [
   p('SL10', 'LIBERADOS', 'O júri está impressionado. Moderadamente.'),
   p('SL11', 'LIBERADOS', 'Passaram de fase sem usar continue.'),
   p('SL12', 'LIBERADOS', 'Liberados. A responsabilidade agora é toda de vocês.'),
+  p('SL13', 'LIBERADOS', 'Combo de boas escolhas desbloqueado.'),
+  p('SL14', 'LIBERADOS', 'Hoje o casal jogou limpo. Amanhã tem revanche.'),
+  p('SL15', 'LIBERADOS', 'Aprovados. Sem aplausos, mas aprovados.'),
 
   p('SO01', 'OBSERVACAO', 'Hmm. O tribunal precisa de mais provas.'),
   p('SO02', 'OBSERVACAO', 'Situação suspeita. Prossigam para o interrogatório.'),

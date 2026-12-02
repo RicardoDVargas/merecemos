@@ -28,7 +28,11 @@ export async function render(ctx, { id }, query) {
   if (j.status === 'expired') {
     return h('div', null,
       h('div', { class: 'verdict' }, h('div', { class: 'word', style: { color: 'var(--muted)', fontSize: '20px' } }, 'NÃO CONCLUÍDO')),
-      h('div', { class: 'card' }, h('p', null, `O julgamento de ${dayTitle(j.localDate)} não foi finalizado antes da meia-noite e ficou sem veredito.`),
+      h('div', { class: 'card' },
+        j.firstRoundVerdict ? h('p', null, 'Resultado da 1ª rodada: ', h('span', { class: `badge ${j.firstRoundVerdict}` }, verdictLabel(j.firstRoundVerdict))) : null,
+        h('p', null, j.firstRoundVerdict
+          ? `A segunda rodada de ${dayTitle(j.localDate)} não foi feita antes da meia-noite. Fica valendo o resultado da 1ª rodada, sem veredito final.`
+          : `O julgamento de ${dayTitle(j.localDate)} não foi finalizado antes da meia-noite e ficou sem veredito.`),
         h('a', { class: 'btn block', href: `#/historico/${j.id}` }, 'Ver detalhes')));
   }
 
